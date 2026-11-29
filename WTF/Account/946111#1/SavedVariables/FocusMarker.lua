@@ -1,8 +1,5 @@
 
 FocusMarkerDB = {
-["preferredIcon"] = 5,
-["isLocked"] = true,
-["iconSize"] = 32,
 ["position"] = {
 "BOTTOMLEFT",
 "UIParent",
@@ -10,10 +7,15 @@ FocusMarkerDB = {
 6.333371162414551,
 39.00061798095703,
 },
+["isLocked"] = true,
 ["orientation"] = "HORIZONTAL",
-["barVisible"] = true,
-["noMouseover"] = true,
 ["debugLog"] = {
+"[18:02:55] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
+"[18:02:55] [ERROR]: Macro 'FocusMark' not found.",
+"[00:27:33] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
+"[00:27:33] [ERROR]: Macro 'FocusMark' not found.",
+"[11:02:02] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
+"[11:02:02] [ERROR]: Macro 'FocusMark' not found.",
 "[22:33:38] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
 "[22:33:38] [ERROR]: Macro 'FocusMark' not found.",
 "[20:25:36] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
@@ -58,11 +60,9 @@ FocusMarkerDB = {
 "[11:04:01] [ERROR]: Macro 'FocusMark' not found.",
 "[01:44:22] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
 "[01:44:22] [ERROR]: Macro 'FocusMark' not found.",
-"[23:31:17] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
-"[23:31:17] [ERROR]: Macro 'FocusMark' not found.",
-"[22:40:55] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
-"[22:40:55] [ERROR]: Macro 'FocusMark' not found.",
-"[21:26:45] [INFO]: FocusMarker v2.0.14 (API 12.0) initialized.",
-"[21:26:45] [ERROR]: Macro 'FocusMark' not found.",
 },
+["iconSize"] = 32,
+["barVisible"] = true,
+["noMouseover"] = true,
+["preferredIcon"] = 5,
 }

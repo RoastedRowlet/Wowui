@@ -3,21 +3,43 @@ RaiderIO_Config = {
 ["minimapIcon"] = {
 ["minimapPos"] = 180,
 ["showInCompartment"] = true,
-["hide"] = false,
 ["lock"] = false,
+["hide"] = false,
+},
+["beaconDiagnosticsPending"] = {
+["active"] = false,
+["requested"] = false,
 },
 ["profilePoint"] = {
 ["y"] = 0,
 ["x"] = -16,
 ["point"] = "TOPLEFT",
 },
-["beaconDiagnosticsPending"] = {
-["active"] = false,
-["requested"] = false,
-},
 }
 RaiderIO_LastCharacter = "us-Zappyxatu-stormrage"
 RaiderIO_MissingCharacters = {
+["us-Evokemezaddy-stormrage"] = true,
+["us-Jerranimo-stormrage"] = true,
+["us-Zolmir-stormrage"] = true,
+["us-Tucksmage-stormrage"] = true,
+["us-Redflag-warsong"] = true,
+["us-Tiphereth-stormrage"] = true,
+["us-Risawr-area-52"] = true,
+["us-Holdfast-aggramar"] = true,
+["us-Lowlife-grizzly-hills"] = true,
+["us-Mcpallyton-stormrage"] = true,
+["us-Watonski-area-52"] = true,
+["us-party5-stormrage"] = true,
+["us-Jerragon-stormrage"] = true,
+["us-Juliee-area-52"] = true,
+["us-Roffrogue-area-52"] = true,
+["us-Dungö-stormrage"] = true,
+["us-Apexchud-area-52"] = true,
+["us-Padpocket-stormrage"] = true,
+["us-Knull-malfurion"] = true,
+["us-Dromuss-stormrage"] = true,
+["us-Synflurry-area-52"] = true,
+["us-Riusaki-stormrage"] = true,
 }
 RaiderIO_MissingServers = {
 }
@@ -30,23 +52,8 @@ RaiderIO_GameData = nil
 RaiderIO_ActivityCharacterContext = nil
 RaiderIO_BeaconDebug = nil
 RaiderIO_BeaconSummary = {
-["evicted"] = 6,
+["evicted"] = 9,
 ["loads"] = {
-{
-["lastAt"] = 1794439331,
-["startedAt"] = 1794437081,
-["logoutAt"] = 1794439330,
-},
-{
-["lastAt"] = 1794439459,
-["startedAt"] = 1794439347,
-["logoutAt"] = 1794439459,
-},
-{
-["lastAt"] = 1794441481,
-["startedAt"] = 1794439477,
-["logoutAt"] = 1794441481,
-},
 {
 ["lastAt"] = 1794885400,
 ["startedAt"] = 1794882870,
@@ -72,10 +79,25 @@ RaiderIO_BeaconSummary = {
 ["startedAt"] = 1795491219,
 ["logoutAt"] = 1795491813,
 },
+{
+["lastAt"] = 1795538616,
+["startedAt"] = 1795536122,
+["logoutAt"] = 1795538616,
+},
+{
+["lastAt"] = 1795585518,
+["startedAt"] = 1795584454,
+["logoutAt"] = 1795585518,
+},
+{
+["lastAt"] = 1795915779,
+["startedAt"] = 1795906975,
+["logoutAt"] = 1795915778,
+},
 },
 ["version"] = 1,
-["savedAt"] = 1795491813,
+["savedAt"] = 1795915778,
 }
-RaiderIO_BeaconSummaryExport = "{\"evicted\":6,\"loads\":[{\"lastAt\":1794439331,\"logoutAt\":1794439330,\"startedAt\":1794437081},{\"lastAt\":1794439459,\"logoutAt\":1794439459,\"startedAt\":1794439347},{\"lastAt\":1794441481,\"logoutAt\":1794441481,\"startedAt\":1794439477},{\"lastAt\":1794885400,\"logoutAt\":1794885400,\"startedAt\":1794882870},{\"lastAt\":1794936585,\"logoutAt\":1794936584,\"startedAt\":1794931207},{\"lastAt\":1794958616,\"logoutAt\":1794958616,\"startedAt\":1794956405},{\"lastAt\":1795057884,\"logoutAt\":1795057882,\"startedAt\":1795051536},{\"lastAt\":1795491813,\"logoutAt\":1795491813,\"startedAt\":1795491219}],\"savedAt\":1795491813,\"version\":1}"
+RaiderIO_BeaconSummaryExport = "{\"evicted\":9,\"loads\":[{\"lastAt\":1794885400,\"logoutAt\":1794885400,\"startedAt\":1794882870},{\"lastAt\":1794936585,\"logoutAt\":1794936584,\"startedAt\":1794931207},{\"lastAt\":1794958616,\"logoutAt\":1794958616,\"startedAt\":1794956405},{\"lastAt\":1795057884,\"logoutAt\":1795057882,\"startedAt\":1795051536},{\"lastAt\":1795491813,\"logoutAt\":1795491813,\"startedAt\":1795491219},{\"lastAt\":1795538616,\"logoutAt\":1795538616,\"startedAt\":1795536122},{\"lastAt\":1795585518,\"logoutAt\":1795585518,\"startedAt\":1795584454},{\"lastAt\":1795915779,\"logoutAt\":1795915778,\"startedAt\":1795906975}],\"savedAt\":1795915778,\"version\":1}"
 RaiderIO_SafetyLog = nil
 RaiderIO_JourneyEvidenceProbe = nil
