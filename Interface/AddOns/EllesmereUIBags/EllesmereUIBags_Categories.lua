@@ -521,13 +521,18 @@ local _setNames = {}
 -- WoW Forever: itemID -> setID of the sets' items, refilled each pass
 local _foreverSetItems = {}
 
+-- When the lookup was last built (frame time) and whether it took the names:
+-- the bank's label pass reuses a build its own refresh made this frame.
+local _setGearBuiltAt, _setGearBuiltNames = nil, false
+
 local function BuildSetGearLookup()
     wipe(_setGearLookup)
     wipe(_setNames)
-    local setIDs = C_EquipmentSet.GetEquipmentSetIDs()
-    if not setIDs then return end
     -- Names only feed the on-item label; skip the API calls when it's off
     local wantNames = BP().bagShowSetGearName == true
+    _setGearBuiltAt, _setGearBuiltNames = GetTime(), wantNames
+    local setIDs = C_EquipmentSet.GetEquipmentSetIDs()
+    if not setIDs then return end
     -- WoW Forever crashes the client inside GetItemLocations for some sets:
     -- there the sets' item IDs are matched against the container slots instead.
     local foreverItems = EllesmereUI.IS_FOREVER and _foreverSetItems
@@ -574,6 +579,20 @@ function CategoryManager:GetSetGearLookup()
     return _setGearLookup
 end
 
+-- Bank buttons' set name label: none while off; else the lookup, reusing one
+-- built this frame with the names (the bank's own classifying pass builds it
+-- right before, once per category run), else built once for this refresh.
+function CategoryManager:PrepareSetNames()
+    if BP().bagShowSetGearName ~= true then return false end
+    if not (_setGearBuiltNames and _setGearBuiltAt == GetTime()) then BuildSetGearLookup() end
+    return true
+end
+
+function CategoryManager:GetSetNameAt(bag, slot)
+    local sid = _setGearLookup[bag * 1000 + slot]
+    return sid and _setNames[sid] or nil
+end
+
 -- Manual overrides: itemID -> classID
 local ITEM_TYPE_OVERRIDES = {
     [180653] = IC_MISC,
@@ -581,6 +600,9 @@ local ITEM_TYPE_OVERRIDES = {
 
 -- WoW Forever's special bags (ns.SpecialBags) for the running ClassifyAll pass
 local _classifySpecial
+-- Split mode is on for the running ClassifyAll pass; the rebuild is defined below
+local _splitPass = false
+local QueueSetCategoryRebuild
 
 -- A virtual provider's answer, set by AskVirtual inside securecallfunction
 -- (stays false when the provider errors)
@@ -701,6 +723,7 @@ function CategoryManager:ClassifyItem(itemLink, itemID, bag, slot, quality, sepa
             local byID = self._setCatIdxBySetID
             local idx = byID and byID[setID]
             if idx then return idx end
+            if _splitPass then QueueSetCategoryRebuild(self) end
             for i, cat in ipairs(cats) do
                 -- Anchor explicitly: children are isSetGear too, and cats order
                 -- can put them first after the anchor is drag-reordered
@@ -759,7 +782,8 @@ function CategoryManager:ClassifyAll(items, separateReagentBag)
     -- Refill gated on split mode (no children exist when it's off).
     local setCatIdx = self._setCatIdxBySetID or {}
     wipe(setCatIdx)
-    if BP().bagSplitSetGearBySet then
+    _splitPass = BP().bagSplitSetGearBySet and true or false
+    if _splitPass then
         for i, cat in ipairs(cats) do
             if cat.equipSetID then setCatIdx[cat.equipSetID] = i end
         end
@@ -819,6 +843,7 @@ function CategoryManager:ClassifyAll(items, separateReagentBag)
         end
     end
 
+    _splitPass = false  -- the pass is over: a ClassifyItem call outside one queues no rebuild
     return counts, total
 end
 
@@ -1265,7 +1290,7 @@ end
 -------------------------------------------------------------------------------
 CategoryManager.JUNK_KEY = "Junk"
 
--- The Junk Icon of Bag Top Bar Icons switches the whole Junk Marker
+-- The Junk entry of Top Bar Icons switches the whole Junk Marker
 function CategoryManager:IsJunkMarkerEnabled()
     return BP().bagShowJunkIcon ~= false
 end
@@ -1308,6 +1333,17 @@ end
 -- next GetCategories rebuilds split-mode categories from the current sets.
 function CategoryManager:OnEquipmentSetsChanged()
     self._categories = nil
+    self._setCatsRetried = nil
+end
+
+-- Split mode: do the set categories fold into Item Set Gear's section? The bags
+-- fold them unless separated (off by default), the bank keeps them apart unless
+-- that is turned off (on by default, today's bank).
+function CategoryManager:FoldSetChildren(bank)
+    local p = BP()
+    if not p.bagSplitSetGearBySet then return false end
+    if bank then return p.bankSetSectionsSeparate == false end
+    return p.bagSetSectionsSeparate ~= true
 end
 
 -------------------------------------------------------------------------------
@@ -1349,8 +1385,9 @@ local function QueueRepaint(bagsOnly)
     _repaint:Show()
 end
 
--- The list changed: rebuild it now (the open view re-resolves by key), repaint next.
-local function VirtualChanged(self)
+-- The list changed (a virtual category, or set categories the list missed):
+-- rebuild it now (the open view re-resolves by key), repaint next.
+local function CategoryListChanged(self)
     local bags = _G.EUI_Bags
     if bags and bags.InvalidateSetCategories then
         bags.InvalidateSetCategories()
@@ -1358,6 +1395,23 @@ local function VirtualChanged(self)
         self:OnEquipmentSetsChanged()
     end
     QueueRepaint()
+end
+
+-- A set with no category of its own: the list was built before the sets loaded
+-- (at login). Rebuild next frame, once until the set list changes again (the
+-- flag goes after the rebuild, whose OnEquipmentSetsChanged clears it).
+local _setCatsFix
+QueueSetCategoryRebuild = function(mgr)
+    if mgr._setCatsRetried then return end
+    if not _setCatsFix then
+        _setCatsFix = CreateFrame("Frame")
+        _setCatsFix:SetScript("OnUpdate", function(self)
+            self:Hide()
+            CategoryListChanged(mgr)
+            mgr._setCatsRetried = true
+        end)
+    end
+    _setCatsFix:Show()
 end
 
 local function VirtualBefore(a, b)
@@ -1383,7 +1437,7 @@ function CategoryManager:RegisterVirtualCategory(id, def)
         classify = def.classify,
     }
     table.sort(_virtual, VirtualBefore)
-    VirtualChanged(self)
+    CategoryListChanged(self)
     return true
 end
 
@@ -1394,7 +1448,7 @@ function CategoryManager:UnregisterVirtualCategory(id)
         if rec.id == id then
             table.remove(_virtual, i)
             if #_virtual == 0 then _virtual = nil end
-            VirtualChanged(self)
+            CategoryListChanged(self)
             return true
         end
     end

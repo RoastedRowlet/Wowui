@@ -58,6 +58,12 @@ local THEME_IMAGES = {
 		texture = "Interface\\AddOns\\TomTom\\Images\\Modern\\ArrowNavTopDownColour",
 		texW = 2304, texH = 3072, cellW = 256, cellH = 256,
 	},
+	-- Not a sprite cell: the purple fill is a second texture, and a settings
+	-- image can show only one. scripts/arrow_art/fill_masks.py makes it.
+	["modern-purple"] = {
+		texture = "Interface\\AddOns\\TomTom\\Images\\Modern\\ArrowPreviewPurple",
+		texW = 128, texH = 128, cellW = 128, cellH = 128,
+	},
 }
 
 local function ThemeImage(key, size)
@@ -125,6 +131,8 @@ private.AddSettingsSection{
 		 }},
 		{type = "toggle", key = "hideDuringPetBattles", name = L["Hide the crazy arrow display during pet battles"],
 		 tooltip = L["When a pet battle begins, the crazy arrow will be hidden from view. When you exit the pet battle, it will be re-shown."]},
+		{type = "toggle", key = "hideInCombat", name = L["Hide during combat"],
+		 tooltip = L["When you enter combat, the crazy arrow will be hidden from view. When you leave combat, it will be re-shown."]},
 		{type = "toggle", key = "stickycorpse", name = L["Allow the corpse arrow to override other waypoints"],
 		 tooltip = L["When the player is dead and has a waypoint towards their corpse, it will prevent other waypoints from changing the crazy arrow"]},
 		{type = "toggle", key = "highstrata", name = L["Place the arrow in the HIGH strata"],
@@ -134,7 +142,7 @@ private.AddSettingsSection{
 		{type = "text", text = L["There are a few different themes that you can apply to the waypoint arrow, use this section to configure."]},
 		{type = "select", key = "theme", name = L["Theme"],
 		 tooltip = L["You can customize the display of the crazy arrow with a variety of themes."],
-		 values = ThemeValues, sorting = {"classic", "modern", "modern-top-down"}},
+		 values = ThemeValues, sorting = {"classic", "modern", "modern-top-down", "modern-purple"}},
 		{type = "preview", watch = {"theme"},
 		 imageFunc = function() return ThemeImage(TomTom.db.profile.arrow.theme, 64) end,
 		 textFunc = function()
@@ -197,8 +205,24 @@ private.AddSettingsSection{
 	},
 }
 
+-- Set from the regen events. InCombatLockdown() is still false while
+-- PLAYER_REGEN_DISABLED runs, so it cannot tell us that combat started.
+local inCombat = false
+
+local function ShouldHideArrow()
+	local opt = TomTom.profile.arrow
+	if opt.hideInCombat and inCombat then
+		return true
+	end
+	return opt.hideDuringPetBattles and C_PetBattles ~= nil and C_PetBattles.IsInBattle()
+end
+
+-- Each path that shows the arrow comes here, so a hide condition also
+-- holds when a target is set or the zone changes.
 local function ShowCrazyArrow()
-	wayframe:Show()
+	if not ShouldHideArrow() then
+		wayframe:Show()
+	end
 end
 
 local function OnDragStart(self, button)
@@ -216,6 +240,13 @@ local function OnDragStop(self, button)
 end
 
 local function OnEvent(self, event, ...)
+	if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
+		inCombat = event == "PLAYER_REGEN_DISABLED"
+		if TomTom.profile.arrow.hideInCombat then
+			TomTom:ShowHideCrazyArrow()
+		end
+		return
+	end
 	if (event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED") and TomTom.profile.arrow.enable then
 		ShowCrazyArrow()
 		return
@@ -442,7 +473,7 @@ end
 
 local function ApplyArrowSettings(self)
 	if self.profile.arrow.enable then
-		if self.profile.arrow.hideDuringPetBattles and C_PetBattles and C_PetBattles.IsInBattle() then
+		if ShouldHideArrow() then
 			wayframe:Hide()
 			return
 		end
@@ -523,10 +554,15 @@ wayframe:SetScript("OnUpdate", OnUpdate)
 -- the addon table (integrations.md 3.4 item 7). ReloadOptions calls it on a
 -- profile change, so the module has no OnProfileChanged.
 function module:OnEnable()
+	inCombat = InCombatLockdown()
+	wayframe:RegisterEvent("PLAYER_REGEN_DISABLED")
+	wayframe:RegisterEvent("PLAYER_REGEN_ENABLED")
 	TomTom:ShowHideCrazyArrow()
 end
 
 function module:OnDisable()
+	wayframe:UnregisterEvent("PLAYER_REGEN_DISABLED")
+	wayframe:UnregisterEvent("PLAYER_REGEN_ENABLED")
 	TomTom:ShowHideCrazyArrow()
 end
 

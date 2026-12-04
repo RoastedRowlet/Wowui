@@ -160,7 +160,7 @@ VER 3 0000000000000078 "EUI_Food" "INV_MISC_QUESTIONMARK"
 /use item:260264
 /use item:242297
 /use item:260260
-/use item:1226196
+/use item:242300
 /use item:242299
 /use item:242301
 /use item:242298
@@ -371,12 +371,12 @@ VER 3 000000000000004F "primwave" "134400"
 /cast [@mouseover] Primordial Wave
 /cast Wellspring
 END
+VER 3 0000000000000064 "pull 3" "132120"
+/pull 3
+END
 VER 3 0000000000000039 "Pull 3" "409599"
 #052
 #showtooltip
-/pull 3
-END
-VER 3 0000000000000064 "pull 3" "132120"
 /pull 3
 END
 VER 3 000000000000003A "Pull3" "132103"

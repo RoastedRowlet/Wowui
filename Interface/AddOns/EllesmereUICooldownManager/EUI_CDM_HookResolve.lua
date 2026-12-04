@@ -429,7 +429,7 @@ function ns.ApplyActiveOverlays(frame, fd, ss, isActive, bd)
                     gr, gg, gb = ss.activeGlowR, ss.activeGlowG or 0.85, ss.activeGlowB or 0
                 end
             end
-            -- (Re)start on first activation OR style/colour change (live edits
+            -- (Re)start on first activation OR style/color change (live edits
             -- apply); a steady active window never restarts (would flicker).
             if not fd._activeGlowOn or fd._activeGlowStyle ~= ss.activeGlow
                or fd._activeGlowR ~= gr or fd._activeGlowG ~= gg or fd._activeGlowB ~= gb then
@@ -488,7 +488,10 @@ function ns.ApplyActiveOverlays(frame, fd, ss, isActive, bd)
                 local cc = ns._playerClass and RAID_CLASS_COLORS[ns._playerClass]
                 if cc then brdR, brdG, brdB = cc.r, cc.g, cc.b end
             end
-            EllesmereUI.SetBorderStyleColor(fd.borderFrame, brdR, brdG, brdB, (bd and bd.borderA) or 1)
+            -- Back to the bar's border Gradient when it has one, else its flat color.
+            if not ns.CdmPaintBorderGradient(fd.borderFrame, bd, brdR, brdG, brdB, (bd and bd.borderA) or 1) then
+                EllesmereUI.SetBorderStyleColor(fd.borderFrame, brdR, brdG, brdB, (bd and bd.borderA) or 1)
+            end
         end
         fd._activeBorderOn = false
     end

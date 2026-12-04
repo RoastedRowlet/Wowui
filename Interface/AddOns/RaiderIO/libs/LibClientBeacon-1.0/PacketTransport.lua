@@ -1,21 +1,25 @@
+local ns = select(2, ...) ---@class ns @The addon namespace.
+
 -- Configurable optical transport. Application records remain opaque byte strings.
 -- Match the owner file's minor version; an older embedded copy must not replace a newer implementation.
 -- The addon's error boundary, when this copy is embedded in Raider.IO.
-local _, addon = ...
-local safety = type(addon) == "table" and addon.Safety or nil
+local safety = type(ns) == "table" and ns.Safety or nil
 local C_Timer = safety and safety.Timers("beacon") or C_Timer
 
-local MINOR = 6
-local lib, minor = LibStub("LibClientBeacon-1.0")
+local MINOR = 8
+---@class LibClientBeacon-1.0
+local lib,
+---@type number?
+minor = LibStub("LibClientBeacon-1.0")
 if minor ~= MINOR or lib.packetTransportMinor == MINOR then
     return
 end
 
 lib.packetTransportMinor = MINOR
-local bit = bit or bit32
 local band, bxor, rshift = bit.band, bit.bxor, bit.rshift
 local MAX_APPLICATION_BYTES, MAX_QUEUED_BYTES = 65531, 1048576
-local MAX_WAITING, MAX_URGENT = 32, 8
+-- Urgent holds event beacons; a burst of moments (deaths, kills, encounter results) must not refuse the next one.
+local MAX_WAITING, MAX_URGENT = 32, 32
 local PACKET_OVERHEAD, REFERENCE_CELLS = 24, 4
 local CALIBRATED_CELLS = 18
 local DEFINITION_VERSION = 1
@@ -142,6 +146,8 @@ lib.ValidatePacketDefinition = ValidateDefinition
 
 function lib.CreatePacketTransport(options, definition)
     local layout, configurationError = ValidateDefinition(definition)
+    -- `layout` is what the cells currently paint; a message may carry its own for one send.
+    local configured = layout
     local api = {
         TransportVersion = layout and layout.version or FIXED_PACKET_VERSION,
         CRC16 = CRC16,
@@ -160,11 +166,13 @@ function lib.CreatePacketTransport(options, definition)
     local suspended = false
     local counts = { messagesStarted = 0, messagesCompleted = 0, packetsPainted = 0, holdsCompleted = 0, payloadBytes = 0 }
 
-    local function Diagnostic(reason)
+    local function Diagnostic(reason, quiet)
         if options.Trace then
             options.Trace("transport-error", nil, { sessionId = session, reason = reason })
         end
-        options.Debug("Beacon transport: " .. reason)
+        if not quiet then
+            options.Debug("Beacon transport: " .. reason)
+        end
     end
 
     function api.GetScreenPixels()
@@ -178,27 +186,31 @@ function lib.CreatePacketTransport(options, definition)
     end
 
     function api.GetPlacement()
-        if not layout then
+        if not configured then
             return "invalid", "start", "start"
         end
         local horizontal = { left = "start", middle = "center", right = "end" }
         local vertical = { top = "start", middle = "center", bottom = "end" }
-        return layout.anchorY .. "-" .. layout.anchorX, horizontal[layout.anchorX], vertical[layout.anchorY]
+        return configured.anchorY .. "-" .. configured.anchorX,
+            horizontal[configured.anchorX],
+            vertical[configured.anchorY]
     end
 
-    local function GetGeometry()
+    local function GetGeometry(target)
         local width, height = api.GetScreenPixels()
-        if not width then
+        if not width or not height then
             return false
         end
-        local x = layout.anchorX == "right" and width - layout.width
-            or layout.anchorX == "middle" and math.floor((width - layout.width) / 2)
+        target = target or layout
+        assert(target)
+        local x = target.anchorX == "right" and width - target.width
+            or target.anchorX == "middle" and math.floor((width - target.width) / 2)
             or 0
-        local y = layout.anchorY == "bottom" and height - layout.height
-            or layout.anchorY == "middle" and math.floor((height - layout.height) / 2)
+        local y = target.anchorY == "bottom" and height - target.height
+            or target.anchorY == "middle" and math.floor((height - target.height) / 2)
             or 0
-        x, y = x + layout.offsetX, y + layout.offsetY
-        if x < 0 or y < 0 or x + layout.width > width or y + layout.height > height then
+        x, y = x + target.offsetX, y + target.offsetY
+        if x < 0 or y < 0 or x + target.width > width or y + target.height > height then
             return false
         end
         return width, height, x, y
@@ -206,17 +218,32 @@ function lib.CreatePacketTransport(options, definition)
 
     local function ApplyGeometry()
         local width, height, x, y = GetGeometry()
-        if not width then
+        if not width or not height then
             return false
         end
+        assert(frame)
+        assert(layout)
         frame:SetScale(768 / height)
         frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", nil, "TOPLEFT", x, -y)
+        -- Anchor to the screen edge the definition names. After its window is resized at launch the client can
+        -- keep reporting the old width or height, and a frame placed from the top left with that size lands
+        -- short of the edge where the receiver looks. An edge anchor needs only the inset.
+        local right, bottom = layout.anchorX == "right", layout.anchorY == "bottom"
+        local point = (bottom and "BOTTOM" or "TOP") .. (right and "RIGHT" or "LEFT")
+        frame:SetPoint(
+            point,
+            nil,
+            point,
+            right and x + layout.width - width or x,
+            bottom and height - y - layout.height or -y
+        )
         appliedWidth, appliedHeight, geometryDirty = width, height, false
         return true
     end
 
     local function LayoutCells()
+        assert(frame)
+        assert(layout)
         frame:SetSize(layout.width, layout.height)
         local count = layout.columns * layout.rows
         for index = 1, math.max(count, #cells) do
@@ -274,7 +301,7 @@ function lib.CreatePacketTransport(options, definition)
         if not nextLayout then
             return false, issue
         end
-        layout, configurationError, api.ConfigurationError = nextLayout, nil, nil
+        layout, configured, configurationError, api.ConfigurationError = nextLayout, nextLayout, nil, nil
         api.TransportVersion = nextLayout.version
         appliedWidth, appliedHeight, geometryDirty = nil, nil, true
         if frame then
@@ -284,7 +311,22 @@ function lib.CreatePacketTransport(options, definition)
         return true
     end
 
+    -- Repaint the cells for the next message's layout. Every packet of a message uses one layout,
+    -- so a message with its own definition never changes how the others are painted.
+    local function Activate(target)
+        if target == layout then
+            return
+        end
+        layout = target
+        appliedWidth, appliedHeight, geometryDirty = nil, nil, true
+        if frame then
+            frame:Hide()
+            LayoutCells()
+        end
+    end
+
     local function Paint(bytes)
+        assert(layout)
         local levels, bitOffset = 2 ^ layout.bits - 1, 0
         local activeCells = layout.version ~= FIXED_PACKET_VERSION
                 and layout.referenceCells + math.ceil(#bytes * 8 / (layout.channels * layout.bits))
@@ -329,6 +371,24 @@ function lib.CreatePacketTransport(options, definition)
             options.Trace("restart", nil, { sessionId = session, messageId = current and current.messageId })
         end
         geometryDirty = true
+        -- A message that asked to be dropped is abandoned whole: what it painted may not have been seen.
+        local function Abandoned(message)
+            if message and message.dropOnInterrupt then
+                Interrupted(options, message, session)
+                return true
+            end
+        end
+        if Abandoned(current) then
+            current = nil
+        end
+        if Abandoned(paused) then
+            paused = nil
+        end
+        for index = #waiting, 1, -1 do
+            if Abandoned(waiting[index]) then
+                table.remove(waiting, index)
+            end
+        end
         Restart(current)
         Restart(paused)
     end
@@ -346,7 +406,7 @@ function lib.CreatePacketTransport(options, definition)
     end
 
     function api.ValidatePlacement()
-        return layout and GetGeometry() and true or false
+        return configured and GetGeometry(configured) and true or false
     end
 
     function api.SetSuspended(value)
@@ -484,14 +544,26 @@ function lib.CreatePacketTransport(options, definition)
     end
 
     local function ShowPacket()
+        assert(current)
+        Activate(current.layout or configured)
         local width, height = api.GetScreenPixels()
         if geometryDirty or width ~= appliedWidth or height ~= appliedHeight then
             if not ApplyGeometry() then
+                if current.layout then
+                    -- Only this message's own definition no longer fits; ordinary traffic keeps its queue.
+                    Diagnostic("beacon rectangle is outside the physical display", true)
+                    dropped = dropped + 1
+                    Interrupted(options, current, session)
+                    current = nil
+                    Continue()
+                    return
+                end
                 Diagnostic("beacon rectangle is outside the physical display")
                 api.Reset()
                 return
             end
         end
+        assert(current)
         local age = math.floor((GetTime() - current.referenceAt) * 1000 + 0.5)
         if not Integer(age, 0, UINT32 - 1) then
             dropped = dropped + 1
@@ -502,6 +574,7 @@ function lib.CreatePacketTransport(options, definition)
             Continue()
             return
         end
+        assert(layout)
         local payload = current.frozen:sub(current.offset + 1, current.offset + layout.capacity - PACKET_OVERHEAD)
         local bytes = "RB"
             .. string.char(layout.version, 0)
@@ -540,6 +613,7 @@ function lib.CreatePacketTransport(options, definition)
         end
         shownAt, shownFrames, lastEmitAt = GetTime(), 0, GetTime()
         local timing = current.timing or layout
+        assert(frame)
         frame:SetScript("OnUpdate", function()
             local now = GetTime()
             if now > shownAt then
@@ -596,8 +670,10 @@ function lib.CreatePacketTransport(options, definition)
                 end
             end
             if not current then
-                frame:SetScript("OnUpdate", nil)
-                frame:Hide()
+                if frame then
+                    frame:SetScript("OnUpdate", nil)
+                    frame:Hide()
+                end
                 if not pausing and not waiting[1] then
                     Listen(false)
                 end
@@ -620,7 +696,8 @@ function lib.CreatePacketTransport(options, definition)
             ) == math.huge))
             or (message.cycles ~= nil and message.cycles ~= 1 and message.cycles ~= 2)
             or (message.pauseAfter ~= nil and (type(message.pauseAfter) ~= "number" or message.pauseAfter ~= message.pauseAfter or message.pauseAfter < 0 or message.pauseAfter == math.huge))
-            or (message.GetSize ~= nil and type(message.GetSize) ~= "function") then
+            or (message.GetSize ~= nil and type(message.GetSize) ~= "function")
+            or (message.definition ~= nil and not ValidateDefinition(message.definition)) then
             return false
         end
         if message.timing ~= nil then
@@ -672,16 +749,23 @@ function lib.CreatePacketTransport(options, definition)
         end
         -- Admission validates the current display without moving a packet still being held.
         -- ShowPacket applies placement only after both hold conditions are satisfied.
-        if not GetGeometry() then
-            Diagnostic("beacon rectangle is outside the physical display")
-            return false, "beacon rectangle is outside the physical display"
+        local layouts = {}
+        for index, message in ipairs(messages) do
+            layouts[index] = message.definition and ValidateDefinition(message.definition) or configured
+            if not GetGeometry(layouts[index]) then
+                -- A message's own definition is its caller's to report; only the configured one is the user's.
+                Diagnostic("beacon rectangle is outside the physical display", message.definition ~= nil)
+                return false, "beacon rectangle is outside the physical display"
+            end
         end
         CreateFrameOnce()
-        for _, message in ipairs(messages) do
+        for index, message in ipairs(messages) do
             local pending = {}
             for key, value in pairs(message) do
                 pending[key] = value
             end
+            -- The validated copy, so a caller's later edits to its definition table cannot reach a held packet.
+            pending.definition, pending.layout = nil, message.definition and layouts[index] or nil
             if message.timing then
                 pending.timing = { minHoldFrames = message.timing.minHoldFrames, minHoldMs = message.timing.minHoldMs }
             end
@@ -728,12 +812,12 @@ function lib.CreatePacketTransport(options, definition)
             lastEmitAt = lastEmitAt,
             transportVersion = api.TransportVersion,
             configurationError = configurationError,
-            packetBytes = layout and layout.capacity,
+            packetBytes = configured and configured.capacity,
             queuedBytes = queuedBytes,
-            cellWidthPx = layout and layout.cellWidth,
-            cellHeightPx = layout and layout.cellHeight,
-            beaconWidthPx = layout and layout.width,
-            beaconHeightPx = layout and layout.height,
+            cellWidthPx = configured and configured.cellWidth,
+            cellHeightPx = configured and configured.cellHeight,
+            beaconWidthPx = configured and configured.width,
+            beaconHeightPx = configured and configured.height,
             suspended = suspended,
             sessionId = session,
         }

@@ -83,7 +83,7 @@ local function DropTarget(tree)
     if not CursorInside(scroll, cursorX, cursorY) then return nil, "cancel" end
     -- 保留原生遮挡和子控件命中语义；焦点必须来自这个滚动区。
     local focus = GetMouseFoci()[1]
-    while focus and focus ~= scroll do focus = focus:GetParent() end
+    while focus and focus ~= scroll do focus = not focus:IsForbidden() and focus:GetParent() or nil end
     if not focus then return nil, "cancel" end
     for _, row in ipairs(tree._treeRows) do
         if CursorInside(row, cursorX, cursorY) then

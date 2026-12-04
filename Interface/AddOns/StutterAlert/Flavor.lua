@@ -31,8 +31,7 @@ local FLAVOR_KEYS = {
     { "WOW_PROJECT_CAMELOT",                 "FLAVOR_FOREVER"      },
 }
 
--- nil on a client we have no name for. Callers fall back to the unnamed client
--- line rather than inventing a label for a project that did not exist yet.
+-- nil on a client we have no name for; callers use the unnamed client line.
 for i = 1, #FLAVOR_KEYS do
     if isProject(FLAVOR_KEYS[i][1]) then
         ns.FLAVOR_KEY = FLAVOR_KEYS[i][2]

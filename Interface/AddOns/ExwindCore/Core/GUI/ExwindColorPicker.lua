@@ -206,6 +206,10 @@ local function Build()
     local watcher = CreateFrame("Frame")
     watcher:SetScript("OnEvent", function()
         local foci = GetMouseFoci()
+        -- 点在暴雪禁止访问的框体上（如交易确认）一定在取色器外面，不能再往上找父框体。
+        for _, focus in ipairs(foci) do
+            if focus:IsForbidden() then picker:Hide(); return end
+        end
         if DoesAncestryIncludeAny(picker, foci) then return end
         if picker._exOwner and DoesAncestryIncludeAny(picker._exOwner, foci) then return end
         picker:Hide()

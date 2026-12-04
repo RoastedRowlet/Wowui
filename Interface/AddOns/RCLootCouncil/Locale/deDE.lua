@@ -230,6 +230,8 @@ L["Do you want to keep %s for yourself or trade?"] = "Willst du %s für dich beh
 L["Done syncing"] = "Synchronisierung abgeschlossen"
 L["Double click to delete this entry."] = "Doppelklick, um diesen Eintrag zu löschen"
 L["Dropped by:"] = "Fallengelassen von:"
+--[[Translation missing --]]
+L["edge_size"] = "Edge Size"
 L["Edit Entry"] = "Eintrag bearbeiten"
 L["Enable Loot History"] = "Beuteverlauf aktivieren"
 L["Enable Timeout"] = "Zeitbeschränkung aktivieren"
@@ -259,6 +261,8 @@ L["General options"] = "Allgemeine Einstellungen"
 L["Group Council Members"] = "Ratsmitglieder der Gruppe"
 L["group_council_members_desc"] = "Benutze dies, um Ratsmitglieder von einem anderem Realm oder Gilde hinzuzufügen."
 L["group_council_members_head"] = "Füge Ratsmitglieder aus deiner aktuellen Gruppe hinzu."
+--[[Translation missing --]]
+L["GROUP_LOOT"] = "Group Loot"
 L["Guild Council Members"] = "Ratsmitglieder der Gilde"
 L["Hide Votes"] = "Stimmen verstecken"
 L["hide_votes_desc"] = "Nur Spieler, die bereits abgestimmt haben, werden die Stimmen sehen können."
@@ -266,6 +270,10 @@ L["hide_votes_desc"] = "Nur Spieler, die bereits abgestimmt haben, werden die St
 L["history_export_excel_international_tip"] = "Tab delimited export for international version of Excel that uses ',' as formula delimiter."
 --[[Translation missing --]]
 L["history_export_sheets_tip"] = "Tab delimited export for Google Sheets and English version of Excel that uses ';' as formula delimiter."
+--[[Translation missing --]]
+L["history_frame_numItemsOfItems"] = "Showing %d of %d items"
+--[[Translation missing --]]
+L["history_frame_totalNumItems"] = "You have %d items in your history."
 --[[Translation missing --]]
 L["history_sessionResponses_tip"] = "Click to show everyone's response to this item."
 L["How to sync"] = "So funktioniert das Synchronisieren"
@@ -411,6 +419,10 @@ L["opt_blockTradesInVoting_name"] = "Block Trades"
 L["opt_buttonsGroup_desc"] = "Optionsgruppe für %s Schaltflächen und Antworten. Für eine detaillierte Erklärung siehe oben. "
 L["opt_chatFrameName_desc"] = "Wähle aus, in welchem Chatfenster RCLootCouncil Informationen ausgeben soll."
 L["opt_chatFrameName_name"] = "Chatfenster"
+--[[Translation missing --]]
+L["opt_classicAutoPass_desc"] = "Check to enable autopassing of items your class cannot use, as opposed to *should not* use."
+--[[Translation missing --]]
+L["opt_classicAutoPass_name"] = "Classic Auto Pass"
 L["opt_closeWithEscape_desc"] = "Wenn aktiviert können alle nichtkritischen Fenster von RCLootCouncil mit Escape geschlossen werden. (Benötigt ein Neuladen des Interfaces um bereits erstellte Fenster zu schließen)"
 L["opt_closeWithEscape_name"] = "Per Esc schließen"
 L["opt_deleteDate_confirm"] = [=[Bist du sicher, dass du alles, das älter als das gewählte ist, löschen möchtest?
@@ -424,6 +436,10 @@ L["opt_deleteRaid_confirm"] = [=[Möchtest du wirklich alle Einträge aus der au
 
 ]=]
 L["opt_deleteRaid_desc"] = "Lösche alle Einträge einer bestimmten Instanz."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_desc"] = "Loot items to your bags before starting a session for manual trading. Disable this to leave items on the boss and award them directly to players."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_name"] = "Manual Trade"
 --[[Translation missing --]]
 L["opt_lootDecor_desc"] = "Automatically add tradeable decor items to a session."
 --[[Translation missing --]]
@@ -459,6 +475,10 @@ L["opt_saveSessionResponses_desc"] = "Check to store everyone's response to awar
 --[[Translation missing --]]
 L["opt_saveSessionResponses_name"] = "Save Session Responses"
 --[[Translation missing --]]
+L["opt_saveSkin_name"] = "New Skin"
+--[[Translation missing --]]
+L["opt_saveSkinBtn_desc"] = "Click to save these values to the currently selected skin."
+--[[Translation missing --]]
 L["opt_sendSessionResponses_desc"] = "Check to send everyone's responses when awarding items, so it can be stored in the history. Note: can hurt comms performance."
 --[[Translation missing --]]
 L["opt_sendSessionResponses_name"] = "Send Session Responses"
@@ -470,9 +490,17 @@ L["opt_skipSessionFrame_name"] = "Sitzungsfenster überspringen"
 L["opt_timeoutFlash_desc"] = "When enabled, the loot frame will flash when there's 5 seconds left to the item timeouts."
 --[[Translation missing --]]
 L["opt_timeoutFlash_name"] = "Timeout Flash"
+--[[Translation missing --]]
+L["opt_usage_ask_ml"] = "Ask me every time I become Master Looter"
 L["opt_usage_AskGroupLoot"] = [=[Frag mich jedes Mal, wenn Plündern als Gruppe aktiviert ist
 ]=]
 L["opt_usage_GroupLoot"] = "RCLootCouncil immer mit Plündern als Gruppe verwenden"
+--[[Translation missing --]]
+L["opt_usage_leader_always"] = "Always use when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_leader_ask"] = "Ask me when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_ml"] = "Always use RCLootCouncil when I'm Master Looter"
 L["opt_useSlashRC_desc"] = "Deaktiviere diese Option, wenn du '/rc' für den Bereitschaftscheck wiederherstellen möchtest. RCLootCouncil-Kommandos sind immer noch mit '/rclc' verfügbar. Ein '/reload' wird benötigt damit diese Option in Kraft tritt."
 L["opt_useSlashRC_name"] = "Benutze /rc"
 L["options_autoAwardBoE_desc"] = "Aktiviere diese Option, um alle epischen BoE-Gegenständie (Beim Anlegen gebunden) aus dem ausgewählten Grund automatisch an eine bestimmte Person zu vergeben."
@@ -562,6 +590,8 @@ L["session_help_not_direct"] = "Gegenstände dieser Sitzung werden nicht direkt 
 L["Set the text for button i's response."] = "Stelle den Text für Antwort des Buttons %d ein"
 L["Set the text on button 'number'"] = "Stelle die Beschriftung des Buttons %i ein."
 L["Set the whisper keys for button i."] = "Lege die Flüsterschlüssel für Button %d fest."
+--[[Translation missing --]]
+L["SET_PIECES"] = "Set Pieces"
 L["Show Spec Icon"] = "Spezialisierung anzeigen"
 L["show_spec_icon_desc"] = "Wähle dies, um – falls möglich – die Klassensymbole durch Spezialisierungssymbole zu ersetzen."
 L["Silent Auto Pass"] = "Leises automatisches Passen"
@@ -633,6 +663,8 @@ L["Tier tokens received from here:"] = "Von hier erhaltene T-Marken:"
 L["tier_token_heroic"] = "Heroisch"
 L["tier_token_mythic"] = "Mythisch"
 L["tier_token_normal"] = "Normal"
+--[[Translation missing --]]
+L["tile_size"] = "Tile Size"
 L["Time"] = "Zeit"
 L["time_remaining_warning"] = "Warnung – Die folgenden Gegenstände in deinen Taschen können in weniger als %d Minuten nicht mehr gehandelt werden:"
 L["Timeout"] = "Zeitbeschränkung"
@@ -654,6 +686,8 @@ L["Unguilded"] = "Gildenlos"
 L["Unknown date"] = "Unbekanntes Datum"
 L["Unknown/Chest"] = "Unbekannt/Brust"
 L["Unlooted"] = "Nicht geplündert"
+--[[Translation missing --]]
+L["unsaved_skin_changes"] = "|cffff0000Unsaved appearance changes. Save the selected skin to keep them.|r"
 L["Unvote"] = "Abwählen"
 L["Upper Quality Limit"] = "Obere Qualitätsgrenze"
 L["upper_quality_limit_desc"] = [=[Wähle die obere Qualitätsgrenze der Gegenstände, die automatisch vergeben werden (Diese Qualität inbegriffen!).

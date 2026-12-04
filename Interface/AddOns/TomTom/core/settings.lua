@@ -82,6 +82,7 @@ function private.InitializeDatabases(self)
                 enablePing = false,
                 pingChannel = "SFX",
                 hideDuringPetBattles = true,
+                hideInCombat = false,
                 distanceUnits = "auto",
                 theme = "modern",
             },

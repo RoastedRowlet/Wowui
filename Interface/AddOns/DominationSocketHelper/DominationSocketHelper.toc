@@ -1,7 +1,7 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: Socket Helper
 ## Author: Metriss - Stormrage
-## Version: v2.2.24
+## Version: v2.2.25
 ## SavedVariables: DSHDB
 ## Notes: Helps with changing Gems and Domination Socket Shards
 

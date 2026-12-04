@@ -1,10 +1,10 @@
-lightweight tag 5a26d4dbd82ac83610fa4b835237edbc540907a1 1.1.6
+lightweight tag 95eb2d0a91179fd3ce0ce84e57bf6b226fb0f3ab 1.1.7
 Author:	ComagHaveFun <ComagHaveFun@localhost>
-Date:	Wed Oct 14 12:21:24 2026 +0200
+Date:	Thu Dec 3 19:43:42 2026 +0100
 
-commit 5a26d4dbd82ac83610fa4b835237edbc540907a1
+commit 95eb2d0a91179fd3ce0ce84e57bf6b226fb0f3ab
 Author: ComagHaveFun <ComagHaveFun@localhost>
-Date:   Wed Oct 14 12:21:24 2026 +0200
+Date:   Thu Dec 3 19:43:42 2026 +0100
 
     - Bump supported interface version
 

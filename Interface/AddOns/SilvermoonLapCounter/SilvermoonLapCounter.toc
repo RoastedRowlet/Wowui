@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: Silvermoon Lap Counter
 ## Notes: Counts laps around Silvermoon City (Midnight) using 4 checkpoints
 ## Author: Comag-Malfurion (Have Fun)

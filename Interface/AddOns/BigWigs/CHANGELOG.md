@@ -1,13 +1,11 @@
 # BigWigs
 
-## [v428.2](https://github.com/BigWigsMods/BigWigs/tree/v428.2) (2026-11-22)
-[Full Changelog](https://github.com/BigWigsMods/BigWigs/compare/v428.1...v428.2) [Previous Releases](https://github.com/BigWigsMods/BigWigs/releases)
+## [v429.1](https://github.com/BigWigsMods/BigWigs/tree/v429.1) (2026-11-28)
+[Full Changelog](https://github.com/BigWigsMods/BigWigs/compare/v429...v429.1) [Previous Releases](https://github.com/BigWigsMods/BigWigs/releases)
 
-- Cleanup luacheck file  
-- Remove transmitting player name from DBM comms (cleanup)  
-- Tools/AutoInvite: Rewrite to compensate for latest WoW Forever changes (no more realm name)  
-- Update ruRU  
-- Tools/LFGTimer: Cleanup  
-- Update zhCN (#2837)  
-- Options: Fix menu categories  
-- Update deDE (#2836)  
+- Bump version  
+- TheUnbindingOfKithix/Kithix: Add emphasized message to Light's Embrace (Orbs)  
+- TVA: Misc tweaks  
+- TheVenomousAbyss/Sentinels: Fix some rename options  
+- TheVenomousAbyss/Ulatek: Fix Virulent Spit message  
+- Options: Remove custom code for profile import/export widgets  

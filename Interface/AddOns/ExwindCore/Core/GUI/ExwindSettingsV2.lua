@@ -7136,7 +7136,7 @@ local function MouseInside(frame)
     if not frame then return false end
     for _, focus in ipairs(GetMouseFoci()) do
         local region = focus
-        while region do
+        while region and not region:IsForbidden() do
             if region == frame then return true end
             region = region.GetParent and region:GetParent() or nil
         end
@@ -7148,7 +7148,8 @@ end
 local function MouseOnHigherPopup(frame)
     local level = STRATA_ORDER[frame:GetFrameStrata()] or 0
     for _, focus in ipairs(GetMouseFoci()) do
-        if focus ~= WorldFrame and focus.GetFrameStrata and (STRATA_ORDER[focus:GetFrameStrata()] or 0) > level then return true end
+        if focus ~= WorldFrame and not focus:IsForbidden() and focus.GetFrameStrata
+            and (STRATA_ORDER[focus:GetFrameStrata()] or 0) > level then return true end
     end
     return MouseInside(UI.colorPicker)
 end

@@ -50,7 +50,7 @@ local addonname, addontable = ...
 --- @class RCLootCouncil : AceAddon, AceConsole-3.0, AceEvent-3.0, AceHook-3.0, AceTimer-3.0, AceBucket-3.0
 _G.RCLootCouncil = LibStub("AceAddon-3.0"):NewAddon(addontable, addonname, "AceConsole-3.0", "AceEvent-3.0",
                                                     "AceHook-3.0", "AceTimer-3.0", "AceBucket-3.0");
-local LibDialog = LibStub("LibDialog-1.1")
+local LibDialog = LibStub("LibDialog-1.0")
 --- @type RCLootCouncilLocale
 local L = LibStub("AceLocale-3.0"):GetLocale("RCLootCouncil")
 local tooltipForParsing = CreateFrame("GameTooltip", "RCLootCouncil_Tooltip_Parse", nil, "GameTooltipTemplate")
@@ -117,11 +117,27 @@ local playersData = { -- Update on login/encounter starts. it stores the informa
 } -- player's data that can be changed by the player (spec, equipped ilvl, gaers, relics etc)
 
 function RCLootCouncil:OnInitialize()
-	-- IDEA Consider if we want everything on self, or just whatever modules could need.
-	self.version = C_AddOns.GetAddOnMetadata("RCLootCouncil", "Version")
+	-- if NumyFunctionProfiler then
+	-- 	NumyFunctionProfiler:WrapModules("RCLootCouncil", "", self, 2)
+	-- 	for name, module in self:IterateModules() do
+	-- 		NumyFunctionProfiler:WrapModules("RCLootCouncil", name, module, 2)
+	-- 	end
+	-- 	for name, class in self:IterateClasses() do
+	-- 		NumyFunctionProfiler:WrapModules("RCLootCouncil", name, class)
+	-- 	end
+    -- end
+
+	local version = C_AddOns.GetAddOnMetadata("RCLootCouncil", "Version")
+	-- Version is always a string, e.g. 3.2.1
+	if strfind(version, "%-") then
+		-- tVersion is either a string or nil. If set, e.g. "beta.1" indicates a test version, which alters stuff like version check.
+		-- It's appended to 'version', i.e. "version-tVersion". Max length is 10.
+		self.version, self.tVersion = strsplit("%-", version, 2)
+	else
+		self.version = version
+	end
 	self.nnp = false
 	self.debug = false
-	self.tVersion = nil -- String or nil. Indicates test version, which alters stuff like version check. Is appended to 'version', i.e. "version-tVersion" (max 10 letters for stupid security)
 
 	self.playerClass = select(2, UnitClass("player")) -- TODO: Remove - contained in self.player
 	self.guildRank = L["Unguilded"]
@@ -284,9 +300,9 @@ function RCLootCouncil:OnEnable()
 	end
 
 	-- Register the player's name
-	self.realmName = select(2, UnitFullName("player")) -- TODO Remove
+	self.realmName = GetNormalizedRealmName()
 	if self.realmName == "" then -- Noticed this happening with starter accounts. Not sure if it's a real problem.
-		self:ScheduleTimer(function() self.realmName = select(2, UnitFullName("player")) end, 2)
+		self:ScheduleTimer(function() self.realmName = GetNormalizedRealmName() end, 2)
 	end
 	self.player = Player:Get("player")
 	self.playerName = self.player:GetName() -- TODO Remove
@@ -358,6 +374,10 @@ function RCLootCouncil:OnDisable()
 	self:UnregisterChatCommand("rclc")
 	self:UnregisterAllEvents()
 	Comms:OnDisable()
+end
+
+function RCLootCouncil:IsForever()
+	return Enum.ExpansionLevel.None == GetExpansionLevel()
 end
 
 function RCLootCouncil:ConfigTableChanged(val)
@@ -1303,6 +1323,12 @@ function RCLootCouncil:InitClassIDs()
 			self.classTagNameToDisplayName[info.classFile] = info.className
 		end
 	end
+	if self:IsForever() then
+		-- Class tags needs updated as druids are number 11 and we have 9 classes
+		local info = C_CreatureInfo.GetClassInfo(11)
+		self.classDisplayNameToID[info.className] = 11
+		self.classTagNameToID[info.classFile] = 11
+	end
 	self.classIDToDisplayName = tInvert(self.classDisplayNameToID)
 	self.classIDToFileName = tInvert(self.classTagNameToID)
 end
@@ -1393,7 +1419,8 @@ function RCLootCouncil:GetClassNamesFromFlag(classesFlag)
 	if classNamesFromFlagCache[classesFlag] then return classNamesFromFlagCache[classesFlag] end
 	local result = TT.Acquire("")
 	local j = 1
-	for i = 1, self.Utils.GetNumClasses() do
+	local classesBinary = self.Utils:Int2Bin(classesFlag)
+	for i = 1, #classesBinary do
 		if bit.band(classesFlag, bit.lshift(1, i - 1)) > 0 then
 			local class = self.classIDToFileName[i]
 			local classText = self.classIDToDisplayName[i]
@@ -1992,9 +2019,13 @@ function RCLootCouncil:NewMLCheck()
 	if type == "arena" or type == "pvp" then return end
 
 	-- New group loot is reported as "personalloot" -.-
-	if (self.lootMethod == Enum.LootMethod.Group and db.usage.gl) or (self.lootMethod == Enum.LootMethod.Personal and db.usage.gl) then -- auto start
+	if (self.lootMethod == Enum.LootMethod.Group and db.usage.gl)
+		or (self.lootMethod == Enum.LootMethod.Personal and db.usage.gl)
+	 	or (self.lootMethod == Enum.LootMethod.Masterlooter and db.usage.ml) then -- auto start
 		self:StartHandleLoot()
-	elseif (self.lootMethod == Enum.LootMethod.Group and db.usage.ask_gl) or (self.lootMethod == Enum.LootMethod.Personal and db.usage.ask_gl) then
+	elseif (self.lootMethod == Enum.LootMethod.Group and db.usage.ask_gl)
+		or (self.lootMethod == Enum.LootMethod.Personal and db.usage.ask_gl)
+		or (self.lootMethod == Enum.LootMethod.Masterlooter and db.usage.ask_ml) then
 		return LibDialog:Spawn("RCLOOTCOUNCIL_CONFIRM_USAGE")
 	end
 end
@@ -2029,11 +2060,18 @@ function RCLootCouncil:OnRaidEnter()
 	if self.Utils:IsPartyLFG() or db.usage.never then return end -- We can't use in lfg/lfd so don't bother
 	-- Check if we can use in party
 	if not IsInRaid() and db.onlyUseInRaids then return end
+	if self.handleLoot then return end -- Already handling
 	if UnitIsGroupLeader("player") then
-		if db.usage.gl then
+		if db.usage.gl or db.usage.leader then
 			self:StartHandleLoot()
 			-- We must ask the player for usage
-		elseif db.usage.ask_gl then
+		elseif db.usage.ask_gl or db.usage.ask_leader then
+			return LibDialog:Spawn("RCLOOTCOUNCIL_CONFIRM_USAGE")
+		end
+	elseif self:GetLootMethod() == Enum.LootMethod.Masterlooter and self.isMasterLooter then
+		if db.usage.ml then
+			self:StartHandleLoot()
+		elseif db.usage.ask_ml then
 			return LibDialog:Spawn("RCLOOTCOUNCIL_CONFIRM_USAGE")
 		end
 	else
@@ -2046,40 +2084,63 @@ end
 function RCLootCouncil:GetML()
 	self.Log:d("GetML()")
 	if self.Utils:IsPartyLFG() then return false, nil end -- Never use in LFG
-	if GetNumGroupMembers() == 0 and (self.testMode or self.nnp) then -- always the player when testing alone
-		return true, self.player
-	end
-	-- Set the Group leader as the ML
+    if GetNumGroupMembers() == 0 and (self.testMode or self.nnp) then -- always the player when testing alone
+        return true, self.player
+    end
+	local lootMethod, mlPartyId, mlRaidId = self:GetLootMethod()
+	self.lootMethod = lootMethod
 	---@type string?
 	local name
-	for i = 1, GetNumGroupMembers() or 0 do
-		local name2, rank = GetRaidRosterInfo(i)
-		if not name2 then -- Group info is not completely ready
-			return false, name
+	if self.lootMethod == Enum.LootMethod.Masterlooter then
+		if mlRaidId then
+			name = self:UnitName("raid" .. mlRaidId)
+		elseif mlPartyId == 0 then
+			name = self.player:GetName()
+		elseif mlPartyId then
+			name = self:UnitName("party" .. mlPartyId)
 		end
-		if rank == 2 then -- Group leader. Btw, name2 can be nil when rank is 2.
-			name = self:UnitName(name2)
-			break
+		self.Log:D("MasterLooter = ", name)
+		local isML = IsMasterLooter()
+		if isML and not self:UnitIsUnit("player", name) then
+			self.Log:W("GetML: isMasterLooter but not masterLooter, ML = ", name)
+			name = self.player.name
 		end
+		if issecretvalue(name) then return isML, name end
+		return isML, Player:Get(name)
+    else
+		-- Set the Group leader as the ML
+        for i = 1, GetNumGroupMembers() or 0 do
+            local name2, rank = GetRaidRosterInfo(i)
+            if not name2 then -- Group info is not completely ready
+                return false, name
+            end
+            if rank == 2 then -- Group leader. Btw, name2 can be nil when rank is 2.
+                name = self:UnitName(name2)
+                break
+            end
+        end
+		if self.Utils:IsSecretValue(name) then return UnitIsGroupLeader("player"), name end
+		if name then return UnitIsGroupLeader("player"), Player:Get(name) end
 	end
-	if self.Utils:IsSecretValue(name) then return UnitIsGroupLeader("player"), name end
-	if name then return UnitIsGroupLeader("player"), Player:Get(name) end
 	return false, nil;
 end
 
 function RCLootCouncil:GetInstalledModulesFormattedData()
-	local modules = {}
+	local modulesToCheck, modules = {}, {}
 	-- We're interested in everything that isn't a default module
 	local test = function(name) for _, k in pairs(defaultModules) do if k == name then return true end end end
-	for k in pairs(self.modules) do if not test(k) then tinsert(modules, k) end end
+	for k in pairs(self.modules) do if not test(k) then tinsert(modulesToCheck, k) end end
+	local version = ""
 	-- Now for the formatting
-	for num, name in pairs(modules) do
+	for _, name in pairs(modulesToCheck) do
 		if self:GetModule(name).version then -- People might not have added version
-			modules[num] = self:GetModule(name).baseName .. " - " .. self:GetModule(name).version
-			if self:GetModule(name).tVersion then modules[num] = modules[num] .. "-" .. self:GetModule(name).tVersion end
+			version = self:GetModule(name).baseName .. " - " .. self:GetModule(name).version
+			if self:GetModule(name).tVersion then version = version .. "-" .. self:GetModule(name).tVersion end
+			if not tContains(modules, version) then tinsert(modules, version) end
 		else
 			local ver = C_AddOns.GetAddOnMetadata(self:GetModule(name).baseName, "Version")
-			modules[num] = self:GetModule(name).baseName .. " - " .. (ver or _G.UNKNOWN)
+			version = self:GetModule(name).baseName .. " - " .. (ver or _G.UNKNOWN)
+			if not tContains(modules, version) then tinsert(modules, version) end
 		end
 	end
 	return modules
@@ -2212,6 +2273,25 @@ function RCLootCouncil:UpdateDB()
 	db = self.db.profile
 	self:ActivateSkin(self.db.profile.currentSkin)
 	self:SendMessage("RCUpdateDB")
+end
+
+function RCLootCouncil:SaveSkin(name)
+	local skin = CopyTable(self.activeSkin)
+	skin.name = name
+	self.db.profile.skins[name] = skin
+	self.activeSkin.name = name
+	self.db.profile.currentSkin = name
+	LibStub("AceConfigRegistry-3.0"):NotifyChange("RCLootCouncil")
+end
+
+function RCLootCouncil:IsSkinDirty()
+	local savedSkin = self.db.profile.skins[self.db.profile.currentSkin]
+	if not savedSkin or not self.activeSkin then return false end
+	if not savedSkin.scrollTable then
+		savedSkin.scrollTable = CopyTable(self.defaults.profile.skins["**"].scrollTable)
+	end
+	return next(self.Utils:GetTableDifference(savedSkin, self.activeSkin)) ~= nil
+		or next(self.Utils:GetTableDifference(self.activeSkin, savedSkin)) ~= nil
 end
 
 function RCLootCouncil:IsCorrectVersion() return WOW_PROJECT_MAINLINE == WOW_PROJECT_ID end
@@ -2552,22 +2632,28 @@ function RCLootCouncil:CreateGameTooltip(cName, parent)
 end
 
 --- Update all frames registered with RCLootCouncil:CreateFrame().
--- Updates all the frame's colors as set in the db.
-function RCLootCouncil:UpdateFrames() for _, frame in pairs(self.UI:GetCreatedFramesOfType("RCFrame")) do frame:Update() end end
+-- Updates all the frame's appearance from the active skin.
+function RCLootCouncil:UpdateFrames()
+	for _, frame in pairs(self.UI:GetCreatedFramesOfType("RCFrame")) do
+		frame:Update(self.activeSkin)
+	end
+	for _, frame in pairs(self.UI:GetCreatedFramesOfType("LibST")) do frame:SetBackdrop(self.activeSkin) end
+	LibStub("AceConfigRegistry-3.0"):NotifyChange("RCLootCouncil")
+end
 
 --- Applies a skin to all frames
--- Skins must be added to the db.skins table first.
--- @param key Index in db.skins.
+--- Skins must be added to the db.skins table first.
+--- @param key string|integer Index in db.skins.
 function RCLootCouncil:ActivateSkin(key)
-	self.Log:d("ActivateSkin", key)
-	if not db.skins[key] then return end
-	for _, v in pairs(db.UI) do
-		v.bgColor = {unpack(db.skins[key].bgColor)}
-		v.borderColor = {unpack(db.skins[key].borderColor)}
-		v.background = db.skins[key].background
-		v.border = db.skins[key].border
+    self.Log:d("ActivateSkin", key)
+	---@type RCLootCouncilDB
+	local profile = self.db.profile
+	if not profile.skins[key] then return end
+	self.activeSkin = CopyTable(profile.skins[key])
+	if not self.activeSkin.scrollTable then
+		self.activeSkin.scrollTable = CopyTable(self.defaults.profile.skins["**"].scrollTable)
 	end
-	db.currentSkin = key
+	profile.currentSkin = key
 	self:UpdateFrames()
 end
 
@@ -2629,13 +2715,10 @@ end
 
 function RCLootCouncil:ResetUI()
 	db = self:Getdb()
-	for name, data in pairs(db.UI) do -- We can't easily reset due to the wildcard in defaults
-		for k in pairs(data) do
-			if self.defaults.profile.UI[name] and self.defaults.profile.UI[name][k] then
-				db.UI[name][k] = self.defaults.profile.UI[name][k]
-			else
-				db.UI[name][k] = self.defaults.profile.UI["**"][k]
-			end
+	for name, data in pairs(db.UI) do
+		local frameDefaults = self.defaults.profile.UI[name] or {}
+		for _, field in ipairs({"x", "y", "point", "scale"}) do
+			data[field] = frameDefaults[field] or self.defaults.profile.UI["**"][field]
 		end
 	end
 	for _, frame in ipairs(self.UI.minimizeableFrames) do frame:RestorePosition() end

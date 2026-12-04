@@ -1707,6 +1707,20 @@ local function SortedCategoryModules(category)
 end
 
 
+-- 模块只在载入时启动，开启后不重载就一直是“未载入”：开启当下直接问要不要重载。
+local function ShowModuleEnableReloadDialog()
+    EXUI:ShowDialog({
+        sourceAddon = "ExwindTools", sourceModule = L["模块管理"],
+        id = "EXWIND_MODULE_ENABLE_RELOAD", title = L["提示"],
+        text = L["新开启的模块要重载界面后才会载入。"],
+        defaultButton = "reload", cancelButton = "later",
+        buttons = {
+            { id = "later", text = L["稍后重载"], variant = "secondary" },
+            { id = "reload", text = L["立即重载"], variant = "primary", onClick = function() C_UI.Reload() end },
+        },
+    })
+end
+
 local function CreateModuleManagementOwner(page, categories)
     local owner = { controls = {}, actions = {}, sources = {}, texts = {} }
     for _, category in ipairs(categories) do
@@ -1728,6 +1742,7 @@ local function CreateModuleManagementOwner(page, categories)
         binding.Read = function() return ModuleManagementEnabled(meta) end
         binding.Write = function(_, checked)
             local changed = ExwindTools:SetModuleEnabled(meta.Key, checked)
+            if changed and checked then ShowModuleEnableReloadDialog() end
             C_Timer.After(0, function()
                 if page._exV2Session and page:IsVisible() then page._exV2Session:Refresh() end
             end)
@@ -1736,10 +1751,14 @@ local function CreateModuleManagementOwner(page, categories)
         return binding
     end)
     local function SetAll(context, enabled)
+        local turnedOn = false
         for _, meta in ipairs(ExwindTools.ModuleList) do
-            if ModuleHasSettingsPage(meta) then ExwindTools:SetModuleEnabled(meta.Key, enabled) end
+            if ModuleHasSettingsPage(meta) and ExwindTools:SetModuleEnabled(meta.Key, enabled) and enabled then
+                turnedOn = true
+            end
         end
         context:RefreshPage()
+        if turnedOn then ShowModuleEnableReloadDialog() end
     end
     owner.actions.enableAll = function(context) SetAll(context, true) end
     owner.actions.disableAll = function(context) SetAll(context, false) end

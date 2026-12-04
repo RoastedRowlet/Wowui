@@ -1,11 +1,21 @@
 -- ExwindTools 的游戏内更新日志正文。由发布打包器写入；Core 只提供共享查看窗口。
 ExwindTools_ChangelogData = {
     changelog = {
-        version = "v26.10.5.2034",
-        title = "v26.10.5.2034 更新日志",
-        publishedAt = "2026-10-05 20:34",
+        version = "v26.11.24.1433",
+        title = "v26.11.24.1433 更新日志",
+        publishedAt = "2026-11-24 14:33",
         fontSize = 14,
         content = [[
+@H1@ v26.11.24.1433
+
+@CN@ @H2@ 更新
+@CN@ - 更新大秘境分数数据
+@CN@ - 支持 12.1.7
+
+@EN@ @H2@ Updates
+@EN@ - Updated Mythic+ score data
+@EN@ - Added support for 12.1.7
+
 @H1@ v26.10.5.2034
 
 @CN@ @H2@ 界面全面改版

@@ -1,7 +1,10 @@
 # Grid2
 
-## [4.1.13](https://github.com/michaelnpsp/Grid2/tree/4.1.13) (2026-11-15)
-[Full Changelog](https://github.com/michaelnpsp/Grid2/compare/4.1.12...4.1.13) [Previous Releases](https://github.com/michaelnpsp/Grid2/releases)
+## [4.1.15](https://github.com/michaelnpsp/Grid2/tree/4.1.15) (2026-12-01)
+[Full Changelog](https://github.com/michaelnpsp/Grid2/compare/4.1.13...4.1.15) [Previous Releases](https://github.com/michaelnpsp/Grid2/releases)
 
-- Status range: Avoid crash when an invalid range spell is used.  
-- Range status: Fixing wrong paladin hostile spell in forever.  
+- Now missing auras check if the unit can be assisted.  
+    Added player of mending and wild growth spells for forever.  
+- TOC Updated for patch 12.1.7  
+- Missing Buffs: Added extra conditions to only display missing buffs for players or friendly units.  
+    Removed Combat Load condition for buffs and debuffs.  

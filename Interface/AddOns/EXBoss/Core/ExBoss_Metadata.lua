@@ -3,13 +3,23 @@
 -- 请勿手动通过 Git 提交修改此文件中的版本号，除非你是为了测试。
 
 ExBoss_MetaData = {
-    version = "v26.10.28.2259",
+    version = "v26.12.3.2218",
     changelog = {
-        version = "v26.10.18.1915",
-        title = "v26.10.18.1915 更新日志",
-        publishedAt = "2026-10-18 19:15",
+        version = "v26.11.24.1434",
+        title = "v26.11.24.1434 更新日志",
+        publishedAt = "2026-11-24 14:34",
         fontSize = 14,
         content = [[
+@H1@ v26.11.24.1434
+
+@CN@ @H2@ EXBOSS
+@CN@ - 去掉 %e:2124 的转阶段血量提示
+@CN@ - 支持 12.1.7
+
+@EN@ @H2@ EXBOSS
+@EN@ - Removed the phase transition health alerts for %e:2124
+@EN@ - Added support for 12.1.7
+
 @H1@ v26.10.18.1915
 
 @CN@ @H2@ 渲染引擎

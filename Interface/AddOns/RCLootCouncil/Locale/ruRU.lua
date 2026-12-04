@@ -286,6 +286,8 @@ L["Done syncing"] = "Done syncing"
 L["Double click to delete this entry."] = "Double click to delete this entry."
 L["Dropped by:"] = "Упало с:"
 --[[Translation missing --]]
+L["edge_size"] = "Edge Size"
+--[[Translation missing --]]
 L["Edit Entry"] = "Edit Entry"
 L["Enable Loot History"] = "Включить историю лута"
 --[[Translation missing --]]
@@ -324,6 +326,8 @@ L["General options"] = "Основные настройки"
 L["Group Council Members"] = "Групповые участники Консула"
 L["group_council_members_desc"] = "Используйте это, чтобы добавить членов консула с другого сервера или гильдии."
 L["group_council_members_head"] = "Добавить члена консула из текущей группы."
+--[[Translation missing --]]
+L["GROUP_LOOT"] = "Group Loot"
 L["Guild Council Members"] = "Гильдейские участники Консула"
 L["Hide Votes"] = "Скрыть голоса"
 L["hide_votes_desc"] = "Только проголосовавшие игроки могут видеть результаты голосования."
@@ -331,6 +335,10 @@ L["hide_votes_desc"] = "Только проголосовавшие игроки
 L["history_export_excel_international_tip"] = "Tab delimited export for international version of Excel that uses ',' as formula delimiter."
 --[[Translation missing --]]
 L["history_export_sheets_tip"] = "Tab delimited export for Google Sheets and English version of Excel that uses ';' as formula delimiter."
+--[[Translation missing --]]
+L["history_frame_numItemsOfItems"] = "Showing %d of %d items"
+--[[Translation missing --]]
+L["history_frame_totalNumItems"] = "You have %d items in your history."
 --[[Translation missing --]]
 L["history_sessionResponses_tip"] = "Click to show everyone's response to this item."
 L["How to sync"] = "Как синхронизировать"
@@ -516,6 +524,10 @@ See above for a detailed explanation.]=]
 L["opt_chatFrameName_desc"] = "Select which chat frame you want RCLootCouncil to output information to."
 L["opt_chatFrameName_name"] = "Окно чата"
 --[[Translation missing --]]
+L["opt_classicAutoPass_desc"] = "Check to enable autopassing of items your class cannot use, as opposed to *should not* use."
+--[[Translation missing --]]
+L["opt_classicAutoPass_name"] = "Classic Auto Pass"
+--[[Translation missing --]]
 L["opt_closeWithEscape_desc"] = "When enabled, all non-critical RCLootCouncil frames can be closed by pressing 'Escape'. (Requires reload to take effect on already created frames)"
 --[[Translation missing --]]
 L["opt_closeWithEscape_name"] = "Escape Close"
@@ -539,6 +551,10 @@ L["opt_deleteRaid_confirm"] = [=[Are you sure you want to delete all entries fro
 This cannot be undone.]=]
 --[[Translation missing --]]
 L["opt_deleteRaid_desc"] = "Delete all entries from a specific instance."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_desc"] = "Loot items to your bags before starting a session for manual trading. Disable this to leave items on the boss and award them directly to players."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_name"] = "Manual Trade"
 --[[Translation missing --]]
 L["opt_lootDecor_desc"] = "Automatically add tradeable decor items to a session."
 --[[Translation missing --]]
@@ -578,6 +594,10 @@ L["opt_saveSessionResponses_desc"] = "Check to store everyone's response to awar
 --[[Translation missing --]]
 L["opt_saveSessionResponses_name"] = "Save Session Responses"
 --[[Translation missing --]]
+L["opt_saveSkin_name"] = "New Skin"
+--[[Translation missing --]]
+L["opt_saveSkinBtn_desc"] = "Click to save these values to the currently selected skin."
+--[[Translation missing --]]
 L["opt_sendSessionResponses_desc"] = "Check to send everyone's responses when awarding items, so it can be stored in the history. Note: can hurt comms performance."
 --[[Translation missing --]]
 L["opt_sendSessionResponses_name"] = "Send Session Responses"
@@ -591,9 +611,17 @@ L["opt_timeoutFlash_desc"] = "When enabled, the loot frame will flash when there
 --[[Translation missing --]]
 L["opt_timeoutFlash_name"] = "Timeout Flash"
 --[[Translation missing --]]
+L["opt_usage_ask_ml"] = "Ask me every time I become Master Looter"
+--[[Translation missing --]]
 L["opt_usage_AskGroupLoot"] = "Ask me every time Group Loot is enabled"
 --[[Translation missing --]]
 L["opt_usage_GroupLoot"] = "Always use RCLootCouncil with Group Loot"
+--[[Translation missing --]]
+L["opt_usage_leader_always"] = "Always use when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_leader_ask"] = "Ask me when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_ml"] = "Always use RCLootCouncil when I'm Master Looter"
 --[[Translation missing --]]
 L["opt_useSlashRC_desc"] = "Disable this if you want to restore '/rc' to ready check. RCLootCouncil commands are still available with '/rclc'. A '/reload' is required for this to take effect."
 --[[Translation missing --]]
@@ -707,6 +735,8 @@ L["Set the text for button i's response."] = "Set the text for button %d's respo
 L["Set the text on button 'number'"] = "Set the text on button %i"
 --[[Translation missing --]]
 L["Set the whisper keys for button i."] = "Set the whisper keys for button %d."
+--[[Translation missing --]]
+L["SET_PIECES"] = "Set Pieces"
 L["Show Spec Icon"] = "Показывать иконку спека"
 --[[Translation missing --]]
 L["show_spec_icon_desc"] = "Check to replace candidates' class icons with their spec icon, if available."
@@ -743,8 +773,7 @@ L["Successfully imported 'number' entries."] = "Successfully imported %d entries
 L["Successfully received 'type' from 'player'"] = "%s успешно получен от игрока %s."
 L["Sync"] = "Синхронизировать"
 --[[Translation missing --]]
-L["sync_detailed_description"] = [=[
-1. Both of you should have the sync frame open (/rc sync).
+L["sync_detailed_description"] = [=[1. Both of you should have the sync frame open (/rc sync).
 2. Select the type of data you want to send.
 3. Select the player you want to receive the data.
 4. Hit 'Sync' - you'll now see a statusbar with the data being sent.
@@ -793,6 +822,8 @@ L["Tier tokens received from here:"] = "Tier tokens received from here:"
 L["tier_token_heroic"] = "Героический"
 L["tier_token_mythic"] = "Эпохальный"
 L["tier_token_normal"] = "Обычный"
+--[[Translation missing --]]
+L["tile_size"] = "Tile Size"
 L["Time"] = "Время"
 --[[Translation missing --]]
 L["time_remaining_warning"] = "Warning - The following items in your bags cannot be traded in less than %d minutes:"
@@ -821,6 +852,8 @@ L["Unknown date"] = "Неизвестная дата"
 L["Unknown/Chest"] = "Неизвестно/Сундук"
 --[[Translation missing --]]
 L["Unlooted"] = "Unlooted"
+--[[Translation missing --]]
+L["unsaved_skin_changes"] = "|cffff0000Unsaved appearance changes. Save the selected skin to keep them.|r"
 L["Unvote"] = "Не голосовать"
 L["Upper Quality Limit"] = "Лимит улучшения качества"
 --[[Translation missing --]]

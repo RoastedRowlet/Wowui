@@ -1,7 +1,7 @@
 # Auctionator
 
-## [351](https://github.com/TheMouseNest/Auctionator/tree/351) (2026-11-21)
-[Full Changelog](https://github.com/TheMouseNest/Auctionator/compare/350...351) 
+## [358](https://github.com/TheMouseNest/Auctionator/tree/358) (2026-12-01)
+[Full Changelog](https://github.com/TheMouseNest/Auctionator/compare/357...358) 
 
-- Remove final usages of DBKeyFromBrowseResult  
-- Retail+Forever: Fix full scan  
+- Update toc for 12.1.7  
+- Increase parts size to 10k  

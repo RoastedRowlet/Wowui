@@ -1707,6 +1707,7 @@ L["数据库未初始化"] = true
 L["导入成功！已导入 %d 个模块的配置。\n\n配置需要重载界面才能完全生效。"] = true
 L["立即重载"] = true
 L["稍后重载"] = true
+L["新开启的模块要重载界面后才会载入。"] = true
 L["ExwindExport 核心加载完成"] = true
 L["无法识别该框架"] = true
 L["|cffff0000[ExwindFactory] 初始化错误 [%s]: %s|r"] = true

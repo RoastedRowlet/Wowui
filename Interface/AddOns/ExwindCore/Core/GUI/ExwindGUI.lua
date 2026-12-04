@@ -1554,7 +1554,7 @@ local function IsCursorInsideFrame(frame)
     if _G.GetMouseFoci then
         for _, focus in ipairs(_G.GetMouseFoci()) do
             local region = focus
-            while region do
+            while region and not region:IsForbidden() do
                 if region == frame then return true end
                 region = region.GetParent and region:GetParent() or nil
             end

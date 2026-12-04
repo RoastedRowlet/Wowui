@@ -30,7 +30,7 @@
 local addon = select(2, ...)
 --- @class RCVotingFrame : AceModule, AceTimer-3.0, AceEvent-3.0, AceBucket-3.0
 local RCVotingFrame = addon:NewModule("RCVotingFrame", "AceTimer-3.0", "AceEvent-3.0", "AceBucket-3.0")
-local LibDialog = LibStub("LibDialog-1.1")
+local LibDialog = LibStub("LibDialog-1.0")
 --- @type RCLootCouncilLocale
 local L = LibStub("AceLocale-3.0"):GetLocale("RCLootCouncil")
 
@@ -519,7 +519,7 @@ end
 function RCVotingFrame:OnChangeToWaitReceived(data)
 	local name
 	for guid, v in pairs(data) do
-		name = Player:Get(guid).name
+		name = Player:Get(guid):GetName()
 		for ses in v:gmatch("%d+") do
 			self:SetCandidateData(tonumber(ses), name, "response", "WAIT")
 			if session == ses then -- Only update if we're viewing the session
@@ -1182,8 +1182,8 @@ function RCVotingFrame:GetFrame()
 			f.st:Hide()
 			f.st = nil
 		end
-		local st = LibStub("ScrollingTable"):CreateST(self.scrollCols, NUM_ROWS, ROW_HEIGHT,
-			{ ["r"] = 1.0, ["g"] = 0.9, ["b"] = 0.0, ["a"] = 0.5, }, f.content)
+		local st = addon.UI:New("LibST", f.content, self.scrollCols, NUM_ROWS, ROW_HEIGHT,
+			{ ["r"] = 1.0, ["g"] = 0.9, ["b"] = 0.0, ["a"] = 0.5, })
 		st.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, 10)
 		st:RegisterEvents({
 			["OnClick"] = function(rowFrame, cellFrame, data, cols, row, realrow, column, table, button, ...)
@@ -2601,7 +2601,7 @@ function RCVotingFrame:GetItemStatus(item)
 	-- Retail has C_TooltipInfo
 	if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
 		local tip = C_TooltipInfo.GetHyperlink(item)
-		return tip and tip.lines and tip.lines[2] and tip.lines[2].leftText or ""
+		return tip and tip.lines and tip.lines[2] and tip.lines[2].type == Enum.TooltipDataLineType.None and tip.lines[2].leftText or ""
 	end
 
 	GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")

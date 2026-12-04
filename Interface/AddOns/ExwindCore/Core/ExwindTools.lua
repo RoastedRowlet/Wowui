@@ -289,10 +289,8 @@ local function SyncModuleRegistry()
     wipe(ExwindTools.DB.Load)
     wipe(ExwindTools.DB.LoadKeys)
 
-    local validKeys = {}
     for i, meta in ipairs(ExwindTools.ModuleList) do
         local key = meta.Key
-        validKeys[key] = true
         ExwindTools.ModuleIndexByKey[key] = i
         ExwindTools.DB.LoadKeys[i] = key
         if ExwindTools.DB.LoadByKey[key] == nil then
@@ -300,12 +298,8 @@ local function SyncModuleRegistry()
         end
         ExwindTools.DB.Load[i] = ExwindTools.DB.LoadByKey[key]
     end
-
-    for k in pairs(ExwindTools.DB.LoadByKey) do
-        if not validKeys[k] then
-            ExwindTools.DB.LoadByKey[k] = nil
-        end
-    end
+    -- 不删还没登记的模块的开关：外置模块（如技能就绪闪现）在工具箱绑定存档之后才登记，
+    -- 这里删掉它存下的“关”，登记时就按默认变回“开”，玩家关掉一重载又打开。
 end
 
 -- 外置插件的源码仍归各自 AddOn 所有；这里仅把已经加载的模块资料接入

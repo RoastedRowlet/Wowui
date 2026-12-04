@@ -28,9 +28,14 @@ local module = {
         fontsize = 12,
         throttle = 0.2,
         showWayCommand = true,
+        hideInCombat = false,
     },
 }
 private.AddModule(module, "CoordBlock")
+
+-- Set from the regen events. InCombatLockdown() is still false while
+-- PLAYER_REGEN_DISABLED runs, so it cannot tell us that combat started.
+local inCombat = false
 
 local Block_OnClick,Block_OnUpdate,Block_OnEnter,Block_OnLeave,Block_OnEvent
 local Block_OnDragStart,Block_OnDragStop
@@ -48,6 +53,8 @@ private.AddSettingsSection{
          tooltip = L["Locks the coordinate block so it can't be accidentally dragged to another location"]},
         {type = "toggle", key = "showWayCommand", name = L["Print a /way command when right-clicking the coordinate block"],
          tooltip = L["Prints a version of the /way command that can be shared with others to your chat, when right-clicking the coordinate block"]},
+        {type = "toggle", key = "hideInCombat", name = L["Hide during combat"],
+         tooltip = L["When you enter combat, the coordinate block will be hidden from view. When you leave combat, it will be re-shown."]},
         {type = "range", key = "accuracy", name = L["Coordinate Accuracy"],
          tooltip = L["Coordinates can be displayed as simple XX, YY coordinate, or as more precise XX.XX, YY.YY.  This setting allows you to control that precision"],
          min = 0, max = 2, step = 1},
@@ -133,7 +140,9 @@ function TomTom:ShowHideCoordBlock()
             end
             TomTomBlock:SetScript("OnEvent", Block_OnEvent)
         end
-        if self.profile.arrow.hideDuringPetBattles and C_PetBattles and C_PetBattles.IsInBattle() then
+        local hideForCombat = self.profile.block.hideInCombat and inCombat
+        local hideForPetBattle = self.profile.arrow.hideDuringPetBattles and C_PetBattles and C_PetBattles.IsInBattle()
+        if hideForCombat or hideForPetBattle then
 			TomTomBlock:Hide()
 			return
 		end
@@ -172,11 +181,16 @@ function TomTom:ShowHideCoordBlock()
 end
 
 function module:OnEnable()
+    inCombat = InCombatLockdown()
     TomTom:ShowHideCoordBlock()
+    TomTomBlock:RegisterEvent("PLAYER_REGEN_DISABLED")
+    TomTomBlock:RegisterEvent("PLAYER_REGEN_ENABLED")
 end
 
 function module:OnDisable()
     if TomTomBlock then
+        TomTomBlock:UnregisterEvent("PLAYER_REGEN_DISABLED")
+        TomTomBlock:UnregisterEvent("PLAYER_REGEN_ENABLED")
         TomTomBlock:Hide()
     end
 end
@@ -257,6 +271,11 @@ do
     function Block_OnEvent(self, event, ...)
         if (event == "PLAYER_ENTERING_WORLD") or (event == "PET_BATTLE_OPENING_START") or (event == "PET_BATTLE_CLOSE") then
             TomTom:ShowHideCoordBlock()
+        elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
+            inCombat = event == "PLAYER_REGEN_DISABLED"
+            if TomTom.profile.block.hideInCombat then
+                TomTom:ShowHideCoordBlock()
+            end
         end
     end
 end

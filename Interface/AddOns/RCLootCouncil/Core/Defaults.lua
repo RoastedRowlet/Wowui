@@ -113,6 +113,7 @@ addon.defaults = {
 		awardLater = false, -- Auto check award later
 		autoGroupLoot = true,
 		autoGroupLootDecor = false,
+		mlLootToPlayer = false, -- ML items directly to the player before starting the session - not used in retail
 		-- ML - General - Voting
 		selfVote = true,
 		multiVote = true,
@@ -188,16 +189,12 @@ addon.defaults = {
 
 		disableLogging = nil,
 
-		UI = { -- stores all ui information
+		UI = { -- stores window positions and scale
 			["**"] = { -- Defaults
 				y           = 0,
 				x           = 0,
 				point       = "CENTER",
 				scale       = 1,
-				bgColor     = { 0, 0, 0.2, 1, },
-				borderColor = { 0.3, 0.3, 0.5, 1, },
-				border      = "Blizzard Tooltip",
-				background  = "Blizzard Tooltip",
 			},
 			DefaultRCLootFrame = { -- We want the Loot Frame to get a little lower
 				y = -200,
@@ -208,6 +205,17 @@ addon.defaults = {
 		},
 
 		skins = {
+			["**"] = {
+				scrollTable = {
+					background = "ChatFrameBackground",
+					border = "Blizzard Tooltip",
+					tileSize = 16,
+					edgeSize = 16,
+					insets = { left = 3, right = 3, top = 5, bottom = 3, },
+					bgColor = { 0.1, 0.1, 0.1, 1, },
+					borderColor = { 1, 1, 1, 1, },
+				},
+			},
 			new_blue = {
 				name = "Midnight blue",
 				bgColor = { 0, 0, 0.2, 1, }, -- Blue-ish
@@ -242,6 +250,20 @@ addon.defaults = {
 				borderColor = { 0.62, 0.86, 0.87, 0.85, },
 				border = "Blizzard Dialog",
 				background = "Blizzard Garrison Background 3",
+			},
+			forever = {
+				bgColor = { 0.33,0.85,1,1,},
+				edgeSize = 16,
+				name = "Forever",
+				borderColor = {1,0.86,0.68,0.91,},
+				background = "Blizzard Rock",
+				border = "Blizzard Tooltip",
+				scrollTable = {
+					bgColor = {0.93,	1,0.91,0.39,},
+					tileSize = 128,
+					borderColor = {	1,0.86,	0.68,1},
+					background = "Blizzard Dialog Background",
+				},
 			},
 		},
 		currentSkin = "bfa",
@@ -279,3 +301,7 @@ addon.defaults = {
 } -- defaults end
 
 -- addon.db = setmetatable({}, {__index = addon.defaults})
+
+-- Register Libst default background
+local lsm = LibStub("LibSharedMedia-3.0")
+lsm:Register(lsm.MediaType.BACKGROUND, "ChatFrameBackground", "Interface\\ChatFrame\\ChatFrameBackground")

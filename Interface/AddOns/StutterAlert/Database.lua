@@ -3,39 +3,49 @@ local _, ns = ...
 local DB = {}
 ns.DB = DB
 
--- Last few combat pulls, kept IN MEMORY ONLY (never written to SavedVariables),
--- so the tooltip can show recent outcomes for review without persisting them.
+-- Last few combat pulls for the tooltip, in memory only (never saved).
 -- Newest first; trimmed to MAX_SESSION_PULLS.
 local sessionPulls = {}
 local MAX_SESSION_PULLS = 5
 
--- Canonical empty lifetime-tally structure. Defined once and reused for fresh
--- installs, history clears, and version resets so the shape never drifts.
--- gameCtx records WHERE/WHEN non-addon hitches happen, for the advice panel.
+-- Empty lifetime tallies, shared by fresh installs, clears and schema resets.
+-- gameCtx records where and when game-caused hitches happen, for the advice.
 local function freshTotals()
     return {
         all = 0, addon = 0, game = 0,
-        -- Seconds monitored (loading screens excluded): the denominator that
-        -- makes a hitch count readable.
+        -- Seconds monitored, loading screens excluded: the report's denominator.
         monitoredSec = 0,
-        -- Seconds suspended by a frame cap, so the report can state what it
-        -- did not measure.
+        -- Seconds suspended by a frame cap, stated in the report.
         throttledSec = 0,
         -- Usual world latency (30 s samples), and per-hitch network and
         -- combat-log tallies, each with its own denominator.
         latSum = 0, latN = 0, latChecked = 0, latHigh = 0,
         logChecked = 0, logOn = 0,
         causes  = {},
-        gameCtx = { combat = 0, moving = 0, byCtx = {}, byZone = {} },
+        -- byPlace is keyed ns.PlaceKey(ctxKey, zone); older saves lack it.
+        gameCtx = { combat = 0, moving = 0, byCtx = {}, byZone = {}, byPlace = {} },
+        -- [graphics API] = { sec, stutters, slow }. See DESIGN-NOTES.md: Graphics API.
+        byApi   = {},
     }
 end
 
--- How many inter-hitch gaps to keep per addon. Enough to recognise a rhythm,
--- few enough that a busy session cannot bloat SavedVariables.
+-- Inter-hitch gaps kept per addon; caps SavedVariables growth.
 local MAX_GAPS = 12
 
--- Canonical per-addon aggregate. Defined once so that entries created by a
--- hitch and entries created by a memory sample always have the same shape.
+-- Hitches per version, oldest first. Hitches outside the list are shown as a
+-- remainder (agg.hitches minus the list), so dropping the oldest loses nothing.
+local MAX_VERSIONS = 6
+local function countVersion(agg, ver)
+    local list = agg.byVer
+    if not list then list = {}; agg.byVer = list end
+    for i = 1, #list do
+        if list[i].v == ver then list[i].n = list[i].n + 1; return end
+    end
+    list[#list + 1] = { v = ver, n = 1 }
+    while #list > MAX_VERSIONS do table.remove(list, 1) end
+end
+
+-- Per-addon aggregate: one shape for entries made by a hitch or a memory sample.
 local function newAggregate()
     return {
         hitches  = 0,
@@ -53,18 +63,13 @@ local function newAggregate()
     }
 end
 
--- All of this is account-bound: the TOC declares only `## SavedVariables`
--- (no PerCharacter), so this single table follows the player across every
--- character on the WoW account.
+-- Account-wide: the TOC declares only `## SavedVariables`.
 ns.DEFAULTS = {
     version = 5,
 
     settings = {
-        enabled            = true,
-
-        -- Overlay position. usingDefaultAnchor = true means "pinned below the
-        -- minimap"; once the player drags it, we store an absolute position
-        -- relative to UIParent and flip this to false.
+        -- usingDefaultAnchor = true docks to the micro menu, the default. A drag
+        -- or "Center of Screen" (DB:CentreAnchor) stores an absolute position.
         usingDefaultAnchor = true,
         point              = "TOP",
         relativePoint      = "BOTTOM",
@@ -84,6 +89,12 @@ ns.DEFAULTS = {
         -- only: detection and the report are identical at every setting.
         bannerMode         = "ALL",
 
+        -- The button flashes while there are Lua errors not seen or ignored.
+        errorFlash         = true,
+
+        -- Addons tab shows only addons that stuttered, erred or are out of date.
+        onlyConcern        = true,
+
         -- Detection thresholds (milliseconds of frame time).
         hitchThresholdMs   = 50,   -- a frame this long counts as a felt hitch
         criticalFrameMs    = 100,  -- single-frame "this one really hurt" mark
@@ -97,12 +108,10 @@ ns.DEFAULTS = {
         minDwellSec        = 1.2,  -- hold a loud state at least this long (anti-flicker)
         headlineLatchSec   = 1.0,  -- hold the named culprit at least this long to be readable
 
-        -- Attribution. If addon-attributed ms is below this fraction of the
-        -- frame time, we call it engine/server rather than blaming an addon.
+        -- Addon time below this fraction of the frame files the hitch as a game cause.
         addonBlameFraction = 0.5,
         topK               = 3,
 
-        -- Quality-of-life.
         zoneGraceSec       = 3,    -- ignore hitches right after a loading screen
         soundOnCritical    = false,
 
@@ -114,9 +123,8 @@ ns.DEFAULTS = {
         maxLogEntries      = 100,
     },
 
-    -- Lifetime tallies (since history was last cleared), kept in sync with the
-    -- log/aggregates but NEVER trimmed, so the export report's figures reconcile
-    -- against one another instead of mixing a capped window with all-time data.
+    -- Lifetime tallies since the last clear. Never trimmed, so every report figure
+    -- covers the same window.
     totals = freshTotals(),
 
     -- Rolling per-addon aggregates: [addonName] = {...}
@@ -132,6 +140,11 @@ ns.DEFAULTS = {
 
     -- LibDBIcon's own: button position plus hide and compartment flags, driven by settings.
     minimap = {},
+
+    -- Lua errors the player silenced (Errors.lua): [signature] = time marked
+    -- seen, [addon] = its version when ignored. Clear History keeps them.
+    errorsSeen = {},
+    errorsIgnored = {},
 }
 
 local function deepCopy(src)
@@ -141,7 +154,7 @@ local function deepCopy(src)
     return t
 end
 
--- Fill in any keys missing from saved data (handles upgrades cleanly).
+-- Fill in keys missing from saved data.
 local function applyDefaults(target, defaults)
     for k, v in pairs(defaults) do
         if type(v) == "table" then
@@ -153,12 +166,30 @@ local function applyDefaults(target, defaults)
     end
 end
 
+-- Screen centre, unlocked, so the button can be dragged at once. Used by the
+-- "Center of Screen" menu item and when no dock spot is free.
+function DB:CentreAnchor()
+    local s = self.settings
+    s.usingDefaultAnchor = false
+    s.point, s.relativePoint, s.x, s.y = "CENTER", "CENTER", 0, 0
+    s.locked = false
+end
+
+-- Raise to put every install back on the menu bar once more. See
+-- DESIGN-NOTES.md: Anchor resets.
+local ANCHOR_RESET = 1
+
 function DB:Init()
     if type(StutterAlertDB) ~= "table" then
         StutterAlertDB = deepCopy(ns.DEFAULTS)
     else
         applyDefaults(StutterAlertDB, ns.DEFAULTS)
         StutterAlertDB.settings.muted = nil -- retired in 1.1.1, never had a UI
+        StutterAlertDB.settings.enabled = nil -- /sa toggle retired: monitoring is always on
+        if (StutterAlertDB.anchorReset or 0) < ANCHOR_RESET then
+            StutterAlertDB.settings.usingDefaultAnchor = true
+            StutterAlertDB.settings.locked = true
+        end
         -- A schema change resets history so every figure covers one span.
         -- See DESIGN-NOTES.md: Schema resets.
         if (StutterAlertDB.version or 1) < 5 then
@@ -169,6 +200,7 @@ function DB:Init()
             StutterAlertDB.version = 5
         end
     end
+    StutterAlertDB.anchorReset = ANCHOR_RESET
     self.data = StutterAlertDB
     self.settings = StutterAlertDB.settings
 end
@@ -193,14 +225,13 @@ function DB:RecordHitch(record)
             p.addonCount = p.addonCount + 1
             if (record.culpritMs or 0) > p.worstMs then
                 p.worstMs      = record.culpritMs or 0
-                p.worstTitle   = record.culpritTitle or record.culprit
+                p.worstTitle   = ns.AddonTitle(record.culprit, record.culpritTitle)
                 p.worstCulprit = record.culprit
             end
         end
     end
 
-    -- Lifetime tallies: every hitch counts here regardless of the log cap, so the
-    -- export report's TL;DR and per-cause counts share one window with Top Sources.
+    -- Lifetime tallies count every hitch, whatever the log cap.
     local t = data.totals
     t.all = t.all + 1
     local rc = record.ctx
@@ -219,20 +250,48 @@ function DB:RecordHitch(record)
         local ck = record.causeKey or "HEADLINE_ENGINE"
         t.causes[ck] = (t.causes[ck] or 0) + 1
 
-        -- Where/when this non-addon hitch happened (powers the advice panel).
-        local gctx = t.gameCtx
-        local rctx = record.ctx
-        if rctx then
-            if rctx.inCombat then gctx.combat = gctx.combat + 1 end
-            if rctx.moving   then gctx.moving = gctx.moving + 1 end
-            if rctx.zone     then gctx.byZone[rctx.zone] = (gctx.byZone[rctx.zone] or 0) + 1 end
+        -- A display rebuild is the player's settings change, not play: it stays
+        -- in the counts and causes, but out of the where tallies and API buckets.
+        if ck ~= "HEADLINE_GFX_CHANGE" then
+            local gctx = t.gameCtx
+            local rctx = record.ctx
+            if rctx then
+                if rctx.inCombat then gctx.combat = gctx.combat + 1 end
+                if rctx.moving   then gctx.moving = gctx.moving + 1 end
+                if rctx.zone     then gctx.byZone[rctx.zone] = (gctx.byZone[rctx.zone] or 0) + 1 end
+            end
+            local cb = record.ctxKey or "world"
+            gctx.byCtx[cb] = (gctx.byCtx[cb] or 0) + 1
+            if rctx and rctx.zone then
+                local pk = ns.PlaceKey(cb, rctx.zone)
+                gctx.byPlace = gctx.byPlace or {}
+                gctx.byPlace[pk] = (gctx.byPlace[pk] or 0) + 1
+            end
+
+            local b = self:ApiBucket(record.api)
+            if b then b.stutters = b.stutters + 1 end
         end
-        local cb = record.ctxKey or "world"
-        gctx.byCtx[cb] = (gctx.byCtx[cb] or 0) + 1
     end
 
-    -- Aggregates only make sense when an addon was actually blamed.
-    if record.isAddon and record.culprit then
+    -- Aggregates only for a blamed addon.
+    if record.isAddon and record.culprit then self:AddToAggregate(record) end
+end
+
+-- One graphics API's tallies, made on first use; nil without an API or data.
+-- Lives in totals, so Clear History wipes it with everything else.
+function DB:ApiBucket(api)
+    local t = self.data and self.data.totals
+    if not (t and api) then return nil end
+    local by = t.byApi
+    if not by then by = {}; t.byApi = by end
+    local b = by[api]
+    if not b then b = { sec = 0, stutters = 0, slow = 0 }; by[api] = b end
+    return b
+end
+
+function DB:AddToAggregate(record)
+    local data = self.data
+    do
         local agg = data.aggregates[record.culprit]
         if not agg then
             agg = newAggregate()
@@ -241,12 +300,11 @@ function DB:RecordHitch(record)
         agg.hitches = agg.hitches + 1
         agg.sumMs   = agg.sumMs + record.culpritMs
 
-        -- Version seen at hitch time. Keeping first and last makes it obvious
-        -- when a report spans an update, so an author reading it knows whether
-        -- these hitches predate a fix they already shipped.
+        -- Version at hitch time; first and last show a report spanning an update.
         if record.culpritVer then
             agg.firstVer = agg.firstVer or record.culpritVer
             agg.lastVer  = record.culpritVer
+            countVersion(agg, record.culpritVer)
         end
 
         if record.culpritShare then
@@ -262,7 +320,10 @@ function DB:RecordHitch(record)
             if alloc > (agg.peakAlloc or 0) then agg.peakAlloc = alloc end
         end
 
-        -- Track the exact time (and how abnormal) the worst spike was
+        -- The longest frame, which is what Recent shows; peakMs is the addon's share.
+        if (record.ms or 0) > (agg.peakFrameMs or 0) then agg.peakFrameMs = record.ms end
+
+        -- Time and abnormality of the worst spike.
         if record.culpritMs > agg.peakMs then
             agg.peakMs      = record.culpritMs
             agg.peakTime    = record.t
@@ -276,8 +337,7 @@ function DB:RecordHitch(record)
         local bucket = record.ctxKey or "world"
         agg.ctx[bucket] = (agg.ctx[bucket] or 0) + 1
 
-        -- Rhythm. Evenly spaced hitches point at a ticker; ragged ones point at
-        -- something event-driven. That distinction is inferred from timing alone.
+        -- Gaps between hitches: even spacing points at a ticker, ragged at an event.
         if record.gap and record.gap > 0 then
             local g = agg.gaps
             g[#g + 1] = record.gap
@@ -288,17 +348,15 @@ function DB:RecordHitch(record)
             agg.coWith[record.coWith] = (agg.coWith[record.coWith] or 0) + 1
         end
 
-        -- Event tallies count HITCHES an event was present on, not raw fire
-        -- counts. "Fired on 4 of this addon's 5 hitches" is evidence of a
-        -- trigger; "fired 300 times" is mostly evidence that the game is busy.
+        -- Counts hitches an event was present on, not raw fires: presence on most
+        -- hitches points at a trigger, a high fire count only at a busy game.
         if record.ev then
             local list = record.ev.list
             if list then
                 for i = 1, #list do
                     local name = list[i].name
                     agg.events[name] = (agg.events[name] or 0) + 1
-                    -- Raw fire count as well, so a tie on presence can be broken
-                    -- by which event was actually hammering the frame.
+                    -- Raw fire count too, to break a tie on presence.
                     agg.eventFires[name] = (agg.eventFires[name] or 0) + (list[i].n or 1)
                 end
             end
@@ -307,6 +365,36 @@ function DB:RecordHitch(record)
                     agg.prefixes[prefix] = (agg.prefixes[prefix] or 0) + 1
                 end
             end
+        end
+
+        -- How many of its hitches each Ace3 addon was listening on (shared hosts).
+        if record.ace then
+            agg.aceWho = agg.aceWho or {}
+            local seen = {}
+            for i = 1, #record.ace do
+                local who = record.ace[i].who
+                for j = 1, #who do
+                    if not seen[who[j]] then
+                        seen[who[j]] = true
+                        agg.aceWho[who[j]] = (agg.aceWho[who[j]] or 0) + 1
+                    end
+                end
+            end
+        end
+
+        -- The unknown-addon group: which host the game charged, what was clicked.
+        if record.viaHost then
+            agg.hosts = agg.hosts or {}
+            agg.hosts[record.viaHost] = (agg.hosts[record.viaHost] or 0) + 1
+        end
+        if record.ev and type(record.ev.clicked) == "string" then
+            agg.clicked = agg.clicked or {}
+            agg.clicked[record.ev.clicked] = (agg.clicked[record.ev.clicked] or 0) + 1
+        end
+        -- Stutters this addon was named for by the window clicked just before.
+        if record.byClick then
+            agg.byClick = agg.byClick or {}
+            agg.byClick[record.byClick] = (agg.byClick[record.byClick] or 0) + 1
         end
 
         if record.sigKey then
@@ -321,9 +409,8 @@ function DB:RecordHitch(record)
     end
 end
 
--- Record a memory sample for one addon. Called only from the loading-screen
--- sampler, and deliberately for EVERY loaded addon rather than only ones that
--- have hitched, so growth is visible before it ever causes a stutter.
+-- Memory sample for one addon, from the loading-screen sampler only. Every
+-- loaded addon is sampled, not only ones that hitched.
 function DB:RecordMemory(name, kb)
     local mem = self.data.memory[name]
     if not mem then
@@ -378,9 +465,7 @@ function DB:GetDominantSignature(agg)
     return bestKey, bestN
 end
 
--- The event present on the most of this addon's hitches, when it is present on
--- enough of them to be worth naming. A trigger that shows up on half or fewer
--- is coincidence, not a lead.
+-- The event present on most of this addon's hitches; nil at half or fewer.
 function DB:GetDominantEvent(agg)
     if not agg or not agg.events or (agg.hitches or 0) < 2 then return nil end
 
@@ -394,9 +479,7 @@ function DB:GetDominantEvent(agg)
         elseif n ~= bestN then
             better = n > bestN
         elseif f ~= bestFires then
-            -- Same number of hitches: prefer the one that fired more often. Two
-            -- events present on every hitch are not equally suspicious if one
-            -- fired thirty times and the other once.
+            -- Same number of hitches: prefer the one that fired more often.
             better = f > bestFires
         else
             better = name < bestName -- final tie-break, so output never flaps
@@ -408,8 +491,7 @@ function DB:GetDominantEvent(agg)
     return bestName, bestN
 end
 
--- Highest count in a [key] = count map, with ties broken by key so the report
--- says the same thing every time it is generated.
+-- Highest count in a [key] = count map, ties broken by key.
 local function topOfMap(map)
     if not map then return nil end
     local bestKey, bestN
@@ -446,12 +528,11 @@ end
 function DB:GetTopSources(n)
     local out = {}
     for name, agg in pairs(self.data.aggregates) do
-        -- Memory sampling creates an aggregate for every loaded addon, so an
-        -- entry existing does not mean it ever caused a stutter.
+        -- Memory sampling makes an entry for every loaded addon, stutter or not.
         if (agg.hitches or 0) > 0 then
             out[#out + 1] = {
                 name = name, agg = agg,
-                hitches = agg.hitches, peakMs = agg.peakMs, peakTime = agg.peakTime,
+                hitches = agg.hitches, peakMs = ns.AggWorst(agg), peakTime = agg.peakTime,
             }
         end
     end
@@ -464,8 +545,7 @@ function DB:GetTopSources(n)
     return out
 end
 
--- Counted live rather than read back from the log, which holds only 100 entries
--- and would undercount a long pull.
+-- Counted live: the 100-entry log would undercount a long pull.
 function DB:BeginPull()
     self.pull = { total = 0, addonCount = 0, worstMs = 0, worstAnyMs = 0 }
 end
@@ -477,14 +557,15 @@ function DB:EndPull()
     return p
 end
 
--- Lifetime totals (since last cleared) for the export report, so every figure
--- shares one window. The worst addon is read from the all-time aggregates.
+-- Lifetime totals since the last clear, for the report. The worst addon comes
+-- from the all-time aggregates.
 function DB:GetTotals()
     local t = self.data.totals
-    local worstTitle, worstMs, worstMult
+    local worstName, worstTitle, worstMs, worstMult
     for name, agg in pairs(self.data.aggregates) do
-        if (agg.peakMs or 0) > (worstMs or 0) then
-            worstMs    = agg.peakMs
+        if ns.AggWorst(agg) > (worstMs or 0) then
+            worstMs    = ns.AggWorst(agg)
+            worstName  = name
             worstTitle = ns.addonTitle[name] or name
             worstMult  = agg.peakMult
         end
@@ -494,6 +575,7 @@ function DB:GetTotals()
         addonCount = t.addon,
         gameCount  = t.game,
         causes     = t.causes,
+        worstName  = worstName,
         worstTitle = worstTitle,
         worstMs    = worstMs or 0,
         worstMult  = worstMult,
@@ -513,12 +595,129 @@ function DB:GetRecentPulls()
     return sessionPulls
 end
 
+-- History saved before shared-host grouping still names the host. Move those
+-- stutters to the unknown-addon group: log entries and their aggregate.
+local function addMap(into, from)
+    for k, v in pairs(from or {}) do into[k] = (into[k] or 0) + v end
+end
+
+function DB:FoldSharedHosts()
+    local data = self.data
+    if not data then return end
+    local key = ns.SHARED_KEY
+    for i = 1, #data.log do
+        local r = data.log[i]
+        if r.isAddon and r.culprit and r.culprit ~= key and ns.IsSharedHost(r.culprit) then
+            r.viaHost, r.culprit, r.culpritTitle, r.culpritVer, r.culpritMult = r.culprit, key, nil, nil, nil
+        end
+    end
+    -- Lua forbids adding keys to a table while pairs() walks it, so each pass
+    -- collects first and changes the table afterwards.
+    local hosts = {}
+    for name, agg in pairs(data.aggregates) do
+        if name ~= key and (agg.hitches or 0) > 0 and ns.IsSharedHost(name) then hosts[#hosts + 1] = name end
+    end
+    for _, name in ipairs(hosts) do
+        local agg = data.aggregates[name]
+        do
+            local g = data.aggregates[key]
+            if not g then g = newAggregate(); data.aggregates[key] = g end
+            g.hitches = g.hitches + agg.hitches
+            g.sumMs = g.sumMs + (agg.sumMs or 0)
+            g.sumShare = (g.sumShare or 0) + (agg.sumShare or 0)
+            g.sumAlloc = (g.sumAlloc or 0) + (agg.sumAlloc or 0)
+            if (agg.peakMs or 0) > g.peakMs then
+                g.peakMs, g.peakTime, g.peakEv, g.peakAllocAt = agg.peakMs, agg.peakTime, agg.peakEv, agg.peakAllocAt
+            end
+            if (agg.peakFrameMs or 0) > (g.peakFrameMs or 0) then g.peakFrameMs = agg.peakFrameMs end
+            if (agg.peakShare or 0) > (g.peakShare or 0) then g.peakShare = agg.peakShare end
+            if (agg.peakAlloc or 0) > (g.peakAlloc or 0) then g.peakAlloc = agg.peakAlloc end
+            for _, field in ipairs({ "ctx", "coWith", "events", "eventFires", "prefixes" }) do
+                addMap(g[field], agg[field])
+            end
+            g.aceWho = g.aceWho or {}
+            addMap(g.aceWho, agg.aceWho)
+            g.clicked = g.clicked or {}
+            addMap(g.clicked, agg.clicked)
+            g.hosts = g.hosts or {}
+            g.hosts[name] = (g.hosts[name] or 0) + agg.hitches
+            for sigKey, sig in pairs(agg.sigs or {}) do
+                local into = g.sigs[sigKey]
+                if into then
+                    into.n = into.n + sig.n
+                    if (sig.peakMs or 0) > (into.peakMs or 0) then into.peakMs = sig.peakMs end
+                else
+                    g.sigs[sigKey] = { n = sig.n, peakMs = sig.peakMs }
+                end
+            end
+            data.aggregates[name] = newAggregate()
+        end
+    end
+    -- "X often spiked at the same moment" must not name a host either.
+    for _, agg in pairs(data.aggregates) do
+        local moved = {}
+        for other in pairs(agg.coWith or {}) do
+            if other ~= key and ns.IsSharedHost(other) then moved[#moved + 1] = other end
+        end
+        for _, other in ipairs(moved) do
+            agg.coWith[key] = (agg.coWith[key] or 0) + agg.coWith[other]
+            agg.coWith[other] = nil
+        end
+    end
+    self:FoldClicks()
+end
+
+local function dec(map, k)
+    if map and k and map[k] then
+        map[k] = map[k] - 1
+        if map[k] <= 0 then map[k] = nil end
+    end
+end
+
+-- History saved before click attribution: name the addon from the window
+-- clicked just before, as the Detector does now. Moves the totals with it.
+function DB:FoldClicks()
+    local data = self.data
+    local t = data.totals
+    for i = 1, #data.log do
+        local r = data.log[i]
+        local clicked = r.ev and r.ev.clicked
+        if not r.byClick and type(clicked) == "string" and (not r.isAddon or r.culprit == ns.SHARED_KEY) then
+            local owner = ns.ClickAttribution(clicked, r.viaHost)
+            if owner then
+                if r.isAddon then
+                    local g = data.aggregates[ns.SHARED_KEY]
+                    if g and g.hitches > 0 then
+                        g.hitches = g.hitches - 1
+                        g.sumMs = math.max(0, (g.sumMs or 0) - (r.culpritMs or 0))
+                        dec(g.clicked, clicked)
+                    end
+                else
+                    t.game, t.addon = math.max(0, t.game - 1), t.addon + 1
+                    dec(t.causes, r.causeKey or "HEADLINE_ENGINE")
+                    local gctx, rctx = t.gameCtx, r.ctx or {}
+                    if r.causeKey == "HEADLINE_GFX_CHANGE" then rctx, gctx = {}, { byZone = {}, byCtx = {} } end
+                    if rctx.inCombat then gctx.combat = math.max(0, gctx.combat - 1) end
+                    if rctx.moving then gctx.moving = math.max(0, gctx.moving - 1) end
+                    dec(gctx.byZone, rctx.zone)
+                    dec(gctx.byCtx, r.ctxKey or "world")
+                    if rctx.zone and gctx.byPlace then
+                        dec(gctx.byPlace, ns.PlaceKey(r.ctxKey or "world", rctx.zone))
+                    end
+                    r.clickCause, r.causeKey, r.isAddon, r.culpritMs = r.causeKey, nil, true, r.ms
+                end
+                r.byClick, r.culprit, r.culpritMult, r.culpritShare = clicked, owner, nil, nil
+                r.culpritTitle = ns.addonTitle and ns.addonTitle[owner] or owner
+                self:AddToAggregate(r)
+            end
+        end
+    end
+end
+
 function DB:ClearHistory()
     self.data.log = {}
     self.data.aggregates = {}
-    -- Memory goes too: its deltas are measured against the last sample, so
-    -- keeping them across a clear would report growth from outside the window
-    -- every other figure in the report now covers.
+    -- Memory goes too: its deltas would otherwise span the old window.
     self.data.memory = {}
     self.data.totals = freshTotals()
     wipe(sessionPulls)

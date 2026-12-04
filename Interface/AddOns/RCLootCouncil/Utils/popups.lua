@@ -1,10 +1,11 @@
+---@diagnostic disable: missing-fields
 --- Contains all LibDialog popups used by RCLootCouncil
 -- @author: Potdisc
 -- 14/07/2017
 
 --- @type RCLootCouncil
 local addon = select(2, ...)
-local LibDialog = LibStub("LibDialog-1.1")
+local LibDialog = LibStub("LibDialog-1.0")
 --- @type RCLootCouncilLocale
 local L = LibStub("AceLocale-3.0"):GetLocale("RCLootCouncil")
 
@@ -19,7 +20,7 @@ LibDialog:Register("RCLOOTCOUNCIL_CONFIRM_USAGE", {
          text = _G.YES,
          on_click = function()
             addon.Log("Player confirmed usage")
-            addon:StartHandleLoot("personalloot")
+            addon:StartHandleLoot()
          end,
       },
       {	text = _G.NO,

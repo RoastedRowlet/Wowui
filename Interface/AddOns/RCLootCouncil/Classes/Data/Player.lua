@@ -20,7 +20,6 @@ local private = {
 		end,
 		__newindex = function(_, k, v) addon.db.global.playerCache[k] = v end,
 	}),
-	realmName = nil, -- Not ready here, will be initialized later
 }
 
 ---@class Player : PlayerMT
@@ -41,7 +40,7 @@ local playerClass = {
 	__type = "Player",
 	guid = "", -- Cannot be nil
 }
-function playerClass:GetName() return self.name end
+function playerClass:GetName() return addon:IsForever() and self:GetShortName() or self.name end
 function playerClass:GetRealm() return self.realm end
 function playerClass:GetClass() return self.class end
 function playerClass:GetShortName() return Ambiguate(self.name, "short") end
@@ -210,10 +209,7 @@ function private:GetPlayerInfoByGUID(guid)
 	end
 
 	if realm == "" then
-		if not self.realmName then
-			self.realmName = select(2, UnitFullName("player"))
-		end
-		realm = self.realmName
+		realm = addon.realmName
 	end
 	return name, realm, class
 end

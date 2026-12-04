@@ -11,6 +11,8 @@ local noop = function() end
 
 local MODULE_MT = {
 	--- @class Module
+	--- @field private _name string
+	--- @field private _enabled boolean
 	__index = {
 		_name = "Unknown",
 		_enabled = false,
@@ -72,4 +74,8 @@ function addon:EnableModules()
 	for _, Module in pairs(private.modules) do
 		Module:Enable()
 	end
+end
+
+function addon:IterateClasses()
+	return pairs(private.modules)
 end

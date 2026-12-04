@@ -4451,6 +4451,7 @@ do
         end
         local target = driver._exTarget
         local focus = GetMouseFoci()[1]
+        if focus and focus:IsForbidden() then return end
         local button = driver._exOpts.fromButtons and DragAnywhereButton(focus, target) or nil
         if not target:IsVisible() or not (button or DragAnywhereBlank(focus, target)) then return end
         driver._exButton = button
@@ -4543,7 +4544,8 @@ local floatingRaiser = CreateFrame("Frame")
 floatingRaiser:RegisterEvent("GLOBAL_MOUSE_DOWN")
 floatingRaiser:SetScript("OnEvent", function()
     local focus = GetMouseFoci()[1]
-    while focus do
+    -- 暴雪的安全界面（如交易确认）是禁止插件访问的框体，碰它的 GetParent 就报错；浮窗不会在它里面。
+    while focus and not focus:IsForbidden() do
         if floatingWindows[focus] and focus._exFloatStrata and focus:IsShown() then RaiseFloatingWindow(focus); return end
         focus = focus:GetParent()
     end

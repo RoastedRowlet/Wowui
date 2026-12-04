@@ -1,8 +1,8 @@
-## Interface: 120105, 120007, 120100, 11509, 16001, 20506, 38002, 40402, 50504
+## Interface: 120107, 11509, 16001, 20506, 38002, 40402, 50504
 
 ## Title: TomTom
 ## Author: Cladhaire, Ludovicus
-## Version: v4.4.1-release
+## Version: v4.5.0-release
 ## License: All Rights Reserved
 ## IconTexture: Interface\AddOns\TomTom\Images\Modern\TomTom-Logo.tga
 ## Notes: Acts as your portable navigation assistant
@@ -66,6 +66,7 @@ modules\crazy_arrow\themes.lua
 modules\crazy_arrow\theme_classic.lua
 modules\crazy_arrow\theme_modern.lua
 modules\crazy_arrow\theme_modern_topdown.lua
+modules\crazy_arrow\theme_modern_tinted.lua
 core\waypoint_themes.lua
 
 modules\minimap_pins.lua

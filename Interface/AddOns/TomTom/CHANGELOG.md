@@ -1,5 +1,25 @@
 # Changelog
 
+## v4.5.0
+
+### Waypoint arrow
+  - New arrow theme: Modern purple. It is the Modern arrow with a purple
+    fill: violet when you face the waypoint, magenta to the side and
+    crimson behind. The arrival arrow is violet. Choose it on the Waypoint
+    Arrow settings page.
+  - New option: "Hide during combat" on the Waypoint Arrow settings page.
+    The arrow hides when you enter combat and comes back when combat
+    ends. It is off by default.
+  - Fixed: during a pet battle, a new waypoint or a zone change showed
+    the arrow again.
+
+### Coordinate block
+  - New option: "Hide during combat" on the Coordinate Block settings
+    page. It is off by default.
+
+### Other
+  - Updated the TOC for 12.1.7 and removed the older 12.x versions.
+
 ## v4.4.1
 
 ### Options

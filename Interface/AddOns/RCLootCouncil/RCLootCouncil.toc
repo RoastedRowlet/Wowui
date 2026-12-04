@@ -1,10 +1,10 @@
 ## Author: Potdisc
-## Interface: 120105
-## Notes: Interface for running a Loot Council v3.25.0
+## Interface: 120107
+## Notes: Interface for running a Loot Council v3.26.1
 ## Title: RCLootCouncil
-## Version: 3.25.0
+## Version: 3.26.1
 ## SavedVariables: RCLootCouncilDB, RCLootCouncilLootDB
-## AllowLoadGameType: standard
+## AllowLoadGameType: mainline
 ## OptionalDeps: LibStub, CallbackHandler-1.0, Ace3, lib-st, LibWindow-1.1, LibDialog-1.0, Simulationcraft
 ## X-Curse-Project-ID: 39928
 ## X-Wago-ID: 4N2m8ZGL
@@ -38,6 +38,7 @@ Classes\Utils\Pool.lua
 Classes\Utils\TempTable.lua
 Classes\Utils\Log.lua
 Classes\Services\ErrorHandler.lua
+Classes\Services\Status.lua
 Classes\Utils\GroupLoot.lua
 
 Classes\Data\Player.lua
@@ -66,3 +67,14 @@ Utils\ItemStorage.lua
 Utils\transmog.lua
 Utils\autopass.lua
 Utils\popups.lua
+
+# Forever
+Forever\Constants.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\Defaults.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\CoreUpdates.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\Options.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\MasterLoot.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\Autopass.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\SessionFrame.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\LootHistory.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]
+Forever\UsagePopup.lua [AllowLoadGameType forever][ExcludeLoadGameType standard, classic]

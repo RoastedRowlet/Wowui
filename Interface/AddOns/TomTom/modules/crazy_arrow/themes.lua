@@ -94,10 +94,13 @@ end
 
 -- Resets every theme, not only the active one. If the user changes the theme
 -- during a hijack, the old texture keeps the hijack color. The modern themes
--- never set a color themselves, so that color would stay.
+-- never set a color themselves, so that color would stay. A theme with more
+-- than one texture resets itself.
 function handler:ResetColor()
     for _, entry in pairs(self.themes) do
-        if entry.tbl.arrowTexture then
+        if entry.tbl.ResetColor then
+            entry.tbl:ResetColor()
+        elseif entry.tbl.arrowTexture then
             entry.tbl.arrowTexture:SetVertexColor(1, 1, 1, 1)
         end
     end

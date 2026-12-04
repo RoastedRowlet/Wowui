@@ -32,7 +32,20 @@ local castFallbackFrame, NameplateFrame = I.castFallbackFrame, I.NameplateFrame
 local classPowerType
 I.classPowerTypeSetters[#I.classPowerTypeSetters + 1] = function(v) classPowerType = v end
 local p
-I.profileSetters[#I.profileSetters + 1] = function(v) p = v end
+-- Smooth Health Bars (the profile's smoothHealthBars) and Relaxed Animations
+-- (EllesmereUI_Motion.lua; M is nil while the feature is off): hpEase is the
+-- interpolation the health flush below hands a plate's bar, nil while both are
+-- off. Chosen here when the profile, the feature or the toggle changes, never
+-- per paint.
+local M, hpEase
+local function ApplyHealthEase()
+    local SBI = Enum.StatusBarInterpolation
+    hpEase = ((p and p.smoothHealthBars == true) or (M and M.ease)) and SBI and SBI.ExponentialEaseOut or nil
+end
+I.profileSetters[#I.profileSetters + 1] = function(v) p = v; ApplyHealthEase() end
+EllesmereUI.Motion.setters[#EllesmereUI.Motion.setters + 1] = function(v) M = v; ApplyHealthEase() end
+-- The options' Smooth Health Bars toggle.
+ns.NP_ApplyHealthEase = ApplyHealthEase
 
 -- Minor / Non-Elite Enemy Scale: factors cached from the profile (1 = off), so while both
 -- are off every hook is one flag read. Each plate stores its type base in _typeScale.
@@ -116,8 +129,8 @@ local castGlowSpec = {}
 -- capR / capB: the corners; left / top / right / bottom: how far the art reaches past the
 -- bar's corners, in the bar's units, as Blizzard's nameplates place it. The important cast
 -- art pulses between half and full alpha over two seconds (an engine animation; Blizzard's
--- own goes down to none); the targeted art is steady. A colour tints the art as it tints
--- the other art styles; the Default colour is the art's own. A client without the art keeps
+-- own goes down to none); the targeted art is steady. A color tints the art as it tints
+-- the other art styles; the Default color is the art's own. A client without the art keeps
 -- the old glow.
 -- The art shows above everything else on the plate, borders included: its frame sits on the
 -- strata the plate's custom borders and texts use (the cast bar's own while Casts In Front of
@@ -250,7 +263,7 @@ function CastArt.Place(plate, ov, art)
 end
 
 -- Shows the art on a plate's overlay (its frame and pieces are built once per overlay) in
--- colour r, g, b; r nil = its own colours. Repaints only when the colour changed.
+-- color r, g, b; r nil = its own colors. Repaints only when the color changed.
 function CastArt.Show(plate, ov, art, r, g, b)
     local f = ov._art
     if not f then
@@ -500,7 +513,7 @@ function NameplateFrame:UpdateCast()
             kickProtected = false
         end
         self._kickProtected = kickProtected
-        -- Cache the game's "important" flag for the cast bar colour. May be SECRET, so it is
+        -- Cache the game's "important" flag for the cast bar color. May be SECRET, so it is
         -- stored raw and only fed to a boolean-curve evaluator, never branched on. pcall
         -- guards a 0/invalid spellID. Persists across interruptible flips/kick ticker reuse.
         self._castImportant = false
@@ -518,7 +531,7 @@ function NameplateFrame:UpdateCast()
         local unintColor = cfg.castBarUninterruptible or defaults.castBarUninterruptible
         if self._blizzCastArt then
             -- Blizzard Style: the overlay IS the stock grey fill art (painted
-            -- white; the user's colour stays if that atlas never seated), and
+            -- white; the user's color stays if that atlas never seated), and
             -- the fill atlas follows the cast kind.
             if self._blizzShieldFill then
                 self.castBarOverlay:SetVertexColor(1, 1, 1)
@@ -659,7 +672,7 @@ function NameplateFrame:ApplyCastColor(uninterruptible)
     local cfg = p or defaults
     local kickReadyTint = cfg.interruptReady or defaults.interruptReady
     local normalCastTint = cfg.castBar or defaults.castBar
-    -- Blizzard Style: the fill atlas is its own colour, so the normal and
+    -- Blizzard Style: the fill atlas is its own color, so the normal and
     -- uninterruptible tints are white; the kick-ready and Important tints
     -- still layer on top exactly as before. No per-call allocation.
     local blizzCast = self._blizzCastArt
@@ -667,11 +680,16 @@ function NameplateFrame:ApplyCastColor(uninterruptible)
         if not ns._npWhite then ns._npWhite = { r = 1, g = 1, b = 1 } end
         normalCastTint = ns._npWhite
     end
+    -- Interrupt on CD Color off: the on-CD tint is the normal tint.
+    local kickCdOn = cfg.interruptReadyColorEnabled
+    if kickCdOn == nil then kickCdOn = defaults.interruptReadyColorEnabled end
+    if not kickCdOn then kickReadyTint = normalCastTint end
     -- Important Cast Color (opt-in): a cast the game flags important shows the Important
-    -- colour. The flag may be SECRET, so blend per channel via EvaluateColorValueFromBoolean
+    -- color. The flag may be SECRET, so blend per channel via EvaluateColorValueFromBoolean
     -- (ifTrue=Important, ifFalse=the tint it replaces), never branch on it. Two priorities
     -- (importantCastKickReadyAsInterruptible): off (default), Important replaces Interruptible
-    -- and Interrupt-on-CD still wins; on, Interruptible wins while the kick is ready and
+    -- and Interrupt-on-CD still wins (with Interrupt on CD Color off, Important shows on
+    -- cooldown too); on, Interruptible wins while the kick is ready and
     -- Important replaces Interrupt-on-CD. On with no known kick falls back to off, else
     -- Important would never show. Uninterruptible casts keep their look (overlay on top).
     local importantOn = cfg.importantCastColorEnabled
@@ -691,9 +709,20 @@ function NameplateFrame:ApplyCastColor(uninterruptible)
         sc.r = ev(isImp, imp.r, under.r)
         sc.g = ev(isImp, imp.g, under.g)
         sc.b = ev(isImp, imp.b, under.b)
-        if impFirst then normalCastTint = sc else kickReadyTint = sc end
+        if impFirst then
+            normalCastTint = sc
+            if not kickCdOn then kickReadyTint = sc end
+        else
+            kickReadyTint = sc
+        end
     end
-    local cr, cg, cb = ComputeCastBarTint(kickReadyTint, normalCastTint)
+    -- One tint either way (Interrupt on CD Color off): no cooldown read.
+    local cr, cg, cb
+    if kickReadyTint == normalCastTint then
+        cr, cg, cb = normalCastTint.r, normalCastTint.g, normalCastTint.b
+    else
+        cr, cg, cb = ComputeCastBarTint(kickReadyTint, normalCastTint)
+    end
 
     -- Match the base cast fill to uninterruptible casts so plate opacity
     -- doesn't reveal the interruptible color underneath the overlay.
@@ -1129,7 +1158,9 @@ ns._npHvFlush:SetScript("OnUpdate", function(self)
         dirty[plate] = nil
         -- A plate recycled between mark and drain has no unit; the paint's
         -- own guard returns. A re-acquired one paints its new occupant.
-        if plate.unit then plate:UpdateHealthValues() end
+        -- hpEase: a value change of the unit the plate shows eases while Smooth
+        -- Health Bars or Relaxed Animations is on (nil = lands at once).
+        if plate.unit then plate:UpdateHealthValues(hpEase) end
     end
     if next(dirty) == nil then self:Hide() end
 end)

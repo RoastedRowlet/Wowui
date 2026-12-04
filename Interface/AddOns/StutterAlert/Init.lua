@@ -1,6 +1,5 @@
 local _, ns = ...
 local L = ns.L
-local format = string.format
 
 local Detector = ns.Detector
 local Overlay  = ns.Overlay
@@ -8,14 +7,6 @@ local Launcher = ns.Launcher
 local DB       = ns.DB
 
 local combatStart = 0
-
-local function applyEnabledState()
-    if DB.settings.enabled then
-        Detector:Enable()
-    else
-        Detector:Disable()
-    end
-end
 
 -- ---------------------------------------------------------------------------
 -- Events
@@ -41,7 +32,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         Overlay:Create()
         Launcher:Update()
         Detector:RebuildAddonList()
-        applyEnabledState()
+        Detector:Enable()
 
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- Loading screens spike for reasons that aren't anyone's addon.
@@ -66,59 +57,16 @@ end)
 -- ---------------------------------------------------------------------------
 -- Slash commands
 -- ---------------------------------------------------------------------------
-local function printMsg(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff" .. L.ADDON_TITLE .. "|r: " .. msg)
-end
-
--- Slash spelling -> stored value, and the stored value -> the line we print back.
-local BANNER_ARG = { all = "ALL", summary = "SUMMARY", summaries = "SUMMARY", off = "OFF" }
-local BANNER_DESC = {
-    ALL     = "SLASH_BANNERS_ALL",
-    SUMMARY = "SLASH_BANNERS_SUMMARY",
-    OFF     = "SLASH_BANNERS_OFF",
-}
-
+-- Only two, for players who cannot reach the button: /sa opens the report, and
+-- /sa reset brings a lost button back. Every setting lives in the right-click menu.
 local function handleSlash(input)
-    input = input or ""
-    local cmd, arg = input:lower():match("^%s*(%S*)%s*(%S*)")
-
-    if cmd == "banners" then
-        local mode = BANNER_ARG[arg]
-        if mode then
-            DB.settings.bannerMode = mode
-            if mode ~= "ALL" then Overlay:ClearToasts() end
-        end
-        -- With no argument (or an unrecognised one) this just reports the
-        -- current setting, which is also how the player discovers it.
-        printMsg(format(L.SLASH_BANNERS, L[BANNER_DESC[DB.settings.bannerMode] or "SLASH_BANNERS_ALL"]))
-        return
-    end
-
-    if cmd == "lock" then
-        Overlay:SetLocked(true)
-        printMsg(L.SLASH_LOCKED)
-    elseif cmd == "unlock" then
-        Overlay:SetLocked(false)
-        printMsg(L.SLASH_UNLOCKED)
-    elseif cmd == "reset" then
+    local cmd = (input or ""):lower():match("^%s*(%S*)")
+    if cmd == "reset" then
         Overlay:ResetPosition()
         Overlay:ResetExportPosition()
-        printMsg(L.SLASH_RESET)
-    elseif cmd == "report" then
-        -- Unconditional way in, for when the button itself is the problem.
-        Overlay:ShowExport()
-    elseif cmd == "toggle" then
-        DB.settings.enabled = not DB.settings.enabled
-        applyEnabledState()
-        printMsg(DB.settings.enabled and L.SLASH_ENABLED or L.SLASH_DISABLED)
+        ns.Print(L.SLASH_RESET)
     else
-        printMsg(L.SLASH_USAGE_HEADER)
-        printMsg(L.SLASH_USAGE_LOCK)
-        printMsg(L.SLASH_USAGE_UNLOCK)
-        printMsg(L.SLASH_USAGE_RESET)
-        printMsg(L.SLASH_USAGE_REPORT)
-        printMsg(L.SLASH_USAGE_BANNERS)
-        printMsg(L.SLASH_USAGE_TOGGLE)
+        Overlay:ShowExport()
     end
 end
 

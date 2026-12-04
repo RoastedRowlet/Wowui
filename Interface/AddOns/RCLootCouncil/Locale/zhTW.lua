@@ -239,6 +239,8 @@ L["Do you want to keep %s for yourself or trade?"] = "Do you want to keep %s for
 L["Done syncing"] = "同步結束"
 L["Double click to delete this entry."] = "點擊兩下刪除此條目"
 L["Dropped by:"] = "掉落來源:"
+--[[Translation missing --]]
+L["edge_size"] = "Edge Size"
 L["Edit Entry"] = "編輯項目"
 L["Enable Loot History"] = "啓用拾取歷史"
 L["Enable Timeout"] = "啟用超時限制"
@@ -272,6 +274,8 @@ L["General options"] = "一般選項"
 L["Group Council Members"] = "隊伍分配者"
 L["group_council_members_desc"] = "添加其他伺服器或其他公會的可拾取成員"
 L["group_council_members_head"] = "從目前隊伍添加可拾取成員"
+--[[Translation missing --]]
+L["GROUP_LOOT"] = "Group Loot"
 L["Guild Council Members"] = "公會分配者"
 L["Hide Votes"] = "隱藏投票"
 L["hide_votes_desc"] = "隱藏投票數直到有人投票"
@@ -279,6 +283,10 @@ L["hide_votes_desc"] = "隱藏投票數直到有人投票"
 L["history_export_excel_international_tip"] = "Tab delimited export for international version of Excel that uses ',' as formula delimiter."
 --[[Translation missing --]]
 L["history_export_sheets_tip"] = "Tab delimited export for Google Sheets and English version of Excel that uses ';' as formula delimiter."
+--[[Translation missing --]]
+L["history_frame_numItemsOfItems"] = "Showing %d of %d items"
+--[[Translation missing --]]
+L["history_frame_totalNumItems"] = "You have %d items in your history."
 --[[Translation missing --]]
 L["history_sessionResponses_tip"] = "Click to show everyone's response to this item."
 L["How to sync"] = "如何同步"
@@ -453,6 +461,10 @@ L["opt_chatFrameName_desc"] = "Select which chat frame you want RCLootCouncil to
 --[[Translation missing --]]
 L["opt_chatFrameName_name"] = "Chat Frame"
 --[[Translation missing --]]
+L["opt_classicAutoPass_desc"] = "Check to enable autopassing of items your class cannot use, as opposed to *should not* use."
+--[[Translation missing --]]
+L["opt_classicAutoPass_name"] = "Classic Auto Pass"
+--[[Translation missing --]]
 L["opt_closeWithEscape_desc"] = "When enabled, all non-critical RCLootCouncil frames can be closed by pressing 'Escape'. (Requires reload to take effect on already created frames)"
 --[[Translation missing --]]
 L["opt_closeWithEscape_name"] = "Escape Close"
@@ -471,6 +483,10 @@ L["opt_deleteRaid_confirm"] = [=[Are you sure you want to delete all entries fro
 This cannot be undone.]=]
 --[[Translation missing --]]
 L["opt_deleteRaid_desc"] = "Delete all entries from a specific instance."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_desc"] = "Loot items to your bags before starting a session for manual trading. Disable this to leave items on the boss and award them directly to players."
+--[[Translation missing --]]
+L["opt_forever_mlLootToPlayer_name"] = "Manual Trade"
 --[[Translation missing --]]
 L["opt_lootDecor_desc"] = "Automatically add tradeable decor items to a session."
 --[[Translation missing --]]
@@ -510,6 +526,10 @@ L["opt_saveSessionResponses_desc"] = "Check to store everyone's response to awar
 --[[Translation missing --]]
 L["opt_saveSessionResponses_name"] = "Save Session Responses"
 --[[Translation missing --]]
+L["opt_saveSkin_name"] = "New Skin"
+--[[Translation missing --]]
+L["opt_saveSkinBtn_desc"] = "Click to save these values to the currently selected skin."
+--[[Translation missing --]]
 L["opt_sendSessionResponses_desc"] = "Check to send everyone's responses when awarding items, so it can be stored in the history. Note: can hurt comms performance."
 --[[Translation missing --]]
 L["opt_sendSessionResponses_name"] = "Send Session Responses"
@@ -524,9 +544,17 @@ L["opt_timeoutFlash_desc"] = "When enabled, the loot frame will flash when there
 --[[Translation missing --]]
 L["opt_timeoutFlash_name"] = "Timeout Flash"
 --[[Translation missing --]]
+L["opt_usage_ask_ml"] = "Ask me every time I become Master Looter"
+--[[Translation missing --]]
 L["opt_usage_AskGroupLoot"] = "Ask me every time Group Loot is enabled"
 --[[Translation missing --]]
 L["opt_usage_GroupLoot"] = "Always use RCLootCouncil with Group Loot"
+--[[Translation missing --]]
+L["opt_usage_leader_always"] = "Always use when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_leader_ask"] = "Ask me when entering an instance as the leader"
+--[[Translation missing --]]
+L["opt_usage_ml"] = "Always use RCLootCouncil when I'm Master Looter"
 --[[Translation missing --]]
 L["opt_useSlashRC_desc"] = "Disable this if you want to restore '/rc' to ready check. RCLootCouncil commands are still available with '/rclc'. A '/reload' is required for this to take effect."
 --[[Translation missing --]]
@@ -627,6 +655,8 @@ L["session_help_not_direct"] = "此分配會話中的物品不會被直接分配
 L["Set the text for button i's response."] = "設定回應按鈕%d的文字"
 L["Set the text on button 'number'"] = "設置按鍵文字%i"
 L["Set the whisper keys for button i."] = "設定%d的密語關鍵字"
+--[[Translation missing --]]
+L["SET_PIECES"] = "Set Pieces"
 L["Show Spec Icon"] = "顯示專精圖標"
 L["show_spec_icon_desc"] = "選中此項會在接收到專精信息時將候選人的職業圖標替換為專精圖標。"
 L["Silent Auto Pass"] = "隱藏自動放棄"
@@ -695,6 +725,8 @@ L["Tier tokens received from here:"] = "從這邊獲得的套裝代幣:"
 L["tier_token_heroic"] = "英雄"
 L["tier_token_mythic"] = "傳奇"
 L["tier_token_normal"] = "普通"
+--[[Translation missing --]]
+L["tile_size"] = "Tile Size"
 L["Time"] = "時間"
 L["time_remaining_warning"] = "警告 - 以下在你包包中的裝備在 %d 分鐘後將無法交易: "
 L["Timeout"] = "時間已到"
@@ -717,6 +749,8 @@ L["Unknown date"] = "日期不明"
 L["Unknown/Chest"] = "未知"
 --[[Translation missing --]]
 L["Unlooted"] = "Unlooted"
+--[[Translation missing --]]
+L["unsaved_skin_changes"] = "|cffff0000Unsaved appearance changes. Save the selected skin to keep them.|r"
 L["Unvote"] = "未投票"
 L["Upper Quality Limit"] = "最高品質"
 L["upper_quality_limit_desc"] = "選擇自動分配時物品的最高品質"

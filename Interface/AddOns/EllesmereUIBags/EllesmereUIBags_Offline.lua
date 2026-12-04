@@ -109,7 +109,7 @@ end
 local function OwnKey() return EUI.CharGUID() end
 Offline.CurrentKey = OwnKey
 
--- a class's colour code, custom class colours included
+-- a class's color code, custom class colors included
 local function ClassHex(class)
     local c = class and EUI.GetClassColor(class)
     return c and EUI.HexColor(c.r, c.g, c.b) or "|cffffffff"
@@ -240,7 +240,7 @@ for i = 1, EUI.IS_FOREVER and 9 or 6 do
     local id = Enum.BagIndex["CharacterBankTab_" .. i]
     if id then CHAR_BANK[#CHAR_BANK + 1] = id end
 end
-for i = 1, 5 do
+for i = 1, 9 do
     local id = Enum.BagIndex["AccountBankTab_" .. i]
     if id then WARBAND_BANK[#WARBAND_BANK + 1] = id end
 end
